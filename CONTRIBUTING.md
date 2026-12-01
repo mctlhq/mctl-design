@@ -163,10 +163,13 @@ or above the floor.
 | Override                 | Closes                               |
 | ------------------------ | ------------------------------------ |
 | `brace-expansion@1` `@5` | ReDoS, GHSA lines on both majors     |
+| `cross-spawn@7`          | command injection on Windows (7.0.x) |
+| `glob@13` `@14`          | `ignore` patterns lack a brace limit |
 | `js-yaml@4`              | prototype pollution / DoS            |
+| `minimatch@10` `@11`     | quadratic compile time on wildcards  |
 | `nanoid@3`               | predictable IDs on non-integer input |
 | `postcss@8`              | parsing DoS                          |
-| `ws@8`                   | DoS on excessive headers             |
+| `ws@8`                   | DoS on headers and unbounded pongs   |
 
 Every selector is scoped to a major (`pkg@N`). Do not add an unscoped or
 open-ended key: an override applies to _every_ version line that matches, so
