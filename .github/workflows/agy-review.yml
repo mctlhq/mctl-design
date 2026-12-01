@@ -11,7 +11,7 @@ jobs:
     # Pinned to a commit like claude-review.yml, not @main: this job holds
     # pull-requests: write, and a moving ref would let any push to the org
     # repo change what runs here. Dependabot (github-actions) bumps the pin.
-    uses: mctlhq/.github/.github/workflows/agy-review.yml@3037b22b0e582727d5c5cd4fcd6c189181998bfc
+    uses: mctlhq/.github/.github/workflows/agy-review.yml@3818e531a2a733b11f5f12f3c3b39ce2d1e7a228
     permissions:
       contents: read
       pull-requests: write
