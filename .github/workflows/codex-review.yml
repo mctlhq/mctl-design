@@ -1,0 +1,33 @@
+name: Codex PR review
+
+# Blocking Codex review (replaces agy, retired 2026-12-10). The reviewer, its
+# safety model and the repository-rules context live in
+# mctlhq/.github/.github/workflows/codex-review.yml.
+#
+# pull_request_target on purpose: this file, and the conventions below, are
+# then read from the default branch, so a pull request cannot rewrite them.
+# PR code is never checked out. No workflow-level concurrency: the reusable
+# job has its own group.
+#
+# `@main`, not a SHA pin, is an owner decision (2026-12-10; agy callers moved
+# to @main on 2026-09-09 after pinned SHAs were never bumped and rotted).
+# Bounds on that: codex-review.yml changes only through a reviewed PR in
+# mctlhq/.github, and the `codex-review` runner group runs only
+# mctlhq/.github/.github/workflows/codex-review.yml@refs/heads/main. Codex
+# authenticates on the runner, so no secret is passed.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+jobs:
+  codex-review:
+    uses: mctlhq/.github/.github/workflows/codex-review.yml@main
+    permissions:
+      contents: read
+      pull-requests: write
+    with:
+      conventions: |
+        Focus on: Vue 3 SFC component correctness and TypeScript prop/emits signatures, web accessibility (a11y) and keyboard navigation, CSS variable & token design system consistency, monorepo exports and lockstep versioning parity (`pnpm check:versions`), Storybook story coverage, breaking prop/slot changes in published components, and TypeScript compilation errors.
