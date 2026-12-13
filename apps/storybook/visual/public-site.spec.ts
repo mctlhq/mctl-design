@@ -368,4 +368,14 @@ test('the story closes an open directory and restores keyboard focus on a layout
     await page.keyboard.press('Escape');
     await expect(button).toBeFocused();
   }
+
+  await page.locator('.mx-links > a').last().focus();
+  await resize(640);
+  await expect(button).toBeFocused();
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 7; i++) await page.keyboard.press('Tab');
+  await expect(menu.locator('.mx-more a').last()).toBeFocused();
+  await resize(1200);
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
 });
