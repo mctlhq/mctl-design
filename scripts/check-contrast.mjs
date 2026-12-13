@@ -349,6 +349,8 @@ publicCSS.walkDecls((decl) => {
   if (
     (property === 'color' && !foregrounds.has(decl.value)) ||
     (property.startsWith('background') && !fills.has(decl.value)) ||
+    (property.endsWith('shadow') &&
+      (property !== 'box-shadow' || /inset|var\(/i.test(decl.value))) ||
     ['-webkit-text-fill-color', 'opacity', 'filter', 'mix-blend-mode', 'all'].includes(property)
   )
     throw new Error('Use a measured public color role: ' + decl.toString());

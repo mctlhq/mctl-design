@@ -28,6 +28,7 @@ for (const theme of ['light', 'dark']) {
         <a href="/">Docs</a><a href="/privacy">${'Destination'.repeat(16)}</a>
       </nav></footer></body></html>`);
       await page.addStyleTag({ content: sheet });
+      await expect(page.locator('.mx-head')).toHaveCSS('box-shadow', 'none');
       for (const width of [320, 961, 1440]) {
         await page.setViewportSize({ width, height: 800 });
         await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
@@ -60,7 +61,8 @@ test('the fragment directory opens and closes without native popovers', async ({
       <div class="mx-bar" id="mx-bar"><nav class="mx-links">
       <a class="mx-fallback" href="#mx-apps">Menu</a>
       <div id="mx-apps" class="mx-picker"><a class="mx-fallback" href="#mx-bar">Close menu</a>
-      <a href="/">Telegram</a></div></nav></div></header></body></html>`,
+      <a href="/">Telegram</a></div></nav>
+      <div class="mx-tools"><button>Theme</button></div></div></header></body></html>`,
     }),
   );
   await page.goto('https://example.test/');
@@ -71,6 +73,12 @@ test('the fragment directory opens and closes without native popovers', async ({
   await expect(picker).toBeHidden();
   await page.getByRole('link', { name: 'Menu', exact: true }).click();
   await expect(picker).toBeInViewport({ ratio: 1 });
+  await page.getByRole('link', { name: 'Telegram' }).focus();
+  await page.keyboard.press('Tab');
+  const theme = page.getByRole('button', { name: 'Theme' });
+  await expect(theme).toBeFocused();
+  await theme.click({ trial: true });
+  await page.getByRole('link', { name: 'Menu', exact: true }).click();
   await page.getByRole('link', { name: 'Close menu' }).click();
   await expect(picker).toBeHidden();
 });
