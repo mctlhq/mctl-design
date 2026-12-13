@@ -192,16 +192,23 @@ export const WithAccountAndLanguage: StoryObj = {
     name.textContent = 'ashkovd-a-much-longer-account-name';
     if (getComputedStyle(name).whiteSpace !== 'nowrap' || name.getClientRects().length !== 1)
       throw new Error('Account name wrapped');
-    const bar = canvasElement.querySelector('.mx-bar')!;
-    if (bar.querySelectorAll(':scope > header, :scope > .mctl-site-header').length)
-      throw new Error('Product links must not be a second bar');
+    const head = canvasElement.querySelector('.mx-head')!;
+    const pageNav = canvasElement.querySelector('main nav[aria-label="Telegram"]');
+    if (!pageNav || head.contains(pageNav)) throw new Error('Product links belong in the page');
   },
   render: () => ({
     setup() {
-      return { theme: 'light' };
+      const root = document.documentElement;
+      const theme = ref(root.dataset.theme ?? 'light');
+      const observer = new MutationObserver(() => {
+        theme.value = root.dataset.theme ?? 'light';
+      });
+      observer.observe(root, { attributeFilter: ['data-theme'] });
+      onUnmounted(() => observer.disconnect());
+      return { theme };
     },
     template: `
-    <div class="mx-site" data-theme="light">
+    <div class="mx-site" :data-theme="theme">
       <div class="mx-page" style="min-height:100vh;display:flex;flex-direction:column">
       <header class="mx-head">
         <div class="mx-bar">
@@ -216,10 +223,10 @@ export const WithAccountAndLanguage: StoryObj = {
               <button type="button" aria-pressed="true">EN</button>
               <button type="button" aria-pressed="false">RU</button>
             </div>
-            <a class="mx-account" href="/account">ashkovd</a>
+            <a class="mx-account" href="/account" title="ashkovd">ashkovd</a>
             <div class="mx-switch" role="group" aria-label="Theme">
-              <button type="button" data-mx-theme="light" aria-pressed="true" aria-label="Light theme">Light</button>
-              <button type="button" data-mx-theme="dark" aria-pressed="false" aria-label="Dark theme">Dark</button>
+              <button type="button" data-mx-theme="light" :aria-pressed="theme === 'light'" @click="theme = 'light'" aria-label="Light theme">Light</button>
+              <button type="button" data-mx-theme="dark" :aria-pressed="theme === 'dark'" @click="theme = 'dark'" aria-label="Dark theme">Dark</button>
             </div>
           </div>
         </div>

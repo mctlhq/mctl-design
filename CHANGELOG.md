@@ -9,6 +9,10 @@ packages are published to GitHub Packages when the version is tagged.
 goes from 0.5.0 straight to 0.8.0. Their changes are listed under their own
 headings below and are all included in 0.8.0.
 
+## 0.23.0 — 2026-12-14
+
+The public bar is sticky, with scroll padding so fragment links stay visible when the bar wraps. An account control in the bar keeps a long name on one line with ellipsis.
+
 ## 0.22.0 — 2026-12-13
 
 Opt-in public site styles, the Syne variable font and a working Storybook header and footer example. Existing site and dashboard defaults are unchanged.

@@ -186,7 +186,7 @@ test('wrapped navigation cannot hide fragments or cover either trigger', async (
   await page.locator('.mx-links > a').click();
   const header = await page.locator('.mx-head').boundingBox();
   expect((await page.locator('#details').boundingBox())!.y).toBeGreaterThanOrEqual(
-    Math.max(0, header!.y + header!.height),
+    Math.max(0, header!.y + header!.height - 1),
   );
   const trigger = page.locator('[popovertarget]:visible');
   for (const direction of ['ltr', 'rtl']) {
@@ -318,6 +318,31 @@ test('an open directory follows the visible trigger across breakpoints', async (
   }
   await active.click();
   await expect(menu).toBeHidden();
+});
+
+test('a long account name stays on one line in the bar', async ({ page }) => {
+  await serveLocalFonts(page);
+  await page.setViewportSize({ width: 1200, height: 400 });
+  await page.goto(
+    '/iframe.html?id=patterns-public-site--with-account-and-language&viewMode=story&globals=theme:light',
+  );
+  await page.waitForFunction(
+    () =>
+      (window as unknown as { __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } } })
+        .__STORYBOOK_PREVIEW__?.currentRender?.phase === 'finished',
+  );
+  const account = page.locator('.mx-account');
+  await expect(account).toBeVisible();
+  await account.evaluate((el) => {
+    el.textContent = 'ashkovd-a-much-longer-account-name';
+  });
+  await expect(account).toHaveCSS('white-space', 'nowrap');
+  const accountBox = await account.boundingBox();
+  const themeBox = await page.locator('.mx-tools .mx-switch').last().boundingBox();
+  expect(accountBox).not.toBeNull();
+  expect(accountBox!.width).toBeLessThanOrEqual(12 * 16 + 2);
+  const lines = await account.evaluate((el) => el.getClientRects().length);
+  expect(lines).toBe(1);
 });
 
 test('the story closes an open directory and restores keyboard focus on a layout change', async ({

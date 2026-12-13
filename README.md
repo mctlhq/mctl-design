@@ -320,7 +320,7 @@ Storybook for both themes and the complete scale.
 ## Public websites
 
 Use the **Patterns / Public Site** story as the markup reference. Import
-`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.22.0/ecosystem.css`.
+`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.23.0/ecosystem.css`.
 For same-origin deployments, vendor that file, `syne-latin-wght-normal.woff2`
 and `syne-OFL.txt` together from the same version. Provide Onest for Cyrillic.
 Add `mx-site` to the document root and resolve the saved light or dark theme

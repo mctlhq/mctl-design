@@ -11,8 +11,13 @@
   /* @public-light */
   --mx-width: min(1160px, 89%);
   --mx-height: 4.875rem;
+  --mx-scroll-pad: min(calc(var(--mx-height) * 5), 50vh);
   color-scheme: light;
   scrollbar-gutter: stable;
+  scroll-padding-top: var(--mx-scroll-pad);
+}
+.mx-site :target {
+  scroll-margin-top: var(--mx-scroll-pad);
 }
 .mx-site[data-theme='dark'],
 .mx-site.dark:not([data-theme]),
@@ -135,14 +140,30 @@
 }
 /* One account control in the bar. The name stays on one line.
    Product section links are not a second header; they sit in the page. */
-.mx-account,
-.mx-head .mx-account :is(a, button, summary) {
+.mx-head .mx-account:not(:is(a, button, summary)) {
   flex: none;
-  width: auto;
   max-width: 12rem;
+  min-width: 0;
+  overflow: hidden;
+}
+.mx-head .mx-tools > .mx-account:is(a, button, summary) {
+  flex: 0 1 auto;
+  max-width: 12rem;
+  min-width: 0;
+  display: inline-block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   overflow-wrap: normal;
+}
+.mx-head .mx-account :is(a, button, summary) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 .mx-switch {
   gap: 0;
@@ -382,6 +403,10 @@
   selector(:popover-open) and (position-try-fallbacks: --mx-before-trigger) and (left: anchor(end))
     and (position-anchor: --mx-invoker) and (anchor-scope: --mx-invoker)
 ) {
+  .mx-head {
+    position: relative;
+    top: auto;
+  }
   .mx-bar,
   .mx-head .mx-links {
     display: flex;
@@ -408,6 +433,10 @@
 }
 /* Keep page targets reachable at high zoom and in landscape windows. */
 @media (max-height: 24em) {
+  .mx-head {
+    position: relative;
+    top: auto;
+  }
   .mx-head .mx-picker {
     inset-block-start: 4px;
     max-height: calc(100vh - 8px);
