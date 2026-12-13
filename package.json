@@ -47,6 +47,7 @@
     "eslint": "^10.13.0",
     "eslint-plugin-vue": "^10.11.1",
     "globals": "^17.13.0",
+    "postcss": "^8.5.23",
     "prettier": "^3.9.10",
     "publint": "^0.3.25",
     "turbo": "^2.11.10",

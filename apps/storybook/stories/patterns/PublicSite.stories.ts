@@ -33,9 +33,21 @@ export const Ecosystem: StoryObj = {
     }
     const trigger = Array.from(
       canvasElement.querySelectorAll<HTMLButtonElement>('[popovertarget]'),
-    ).find((el) => el.offsetWidth)!;
-    trigger.click();
+    ).find((el) => el.offsetWidth);
     const menu = canvasElement.querySelector<HTMLElement>('.mx-picker')!;
+    if (!trigger) {
+      const link = canvasElement.querySelector<HTMLAnchorElement>('.mx-links > .mx-fallback');
+      const close = menu.querySelector<HTMLAnchorElement>('.mx-fallback');
+      if (
+        !link?.offsetWidth ||
+        link.hash !== '#' + menu.id ||
+        close?.hash !== '#mx-bar' ||
+        menu.querySelectorAll(':scope > a:not(.mx-fallback)').length !== 4
+      )
+        throw new Error('Missing app directory fallback');
+      return;
+    }
+    trigger.click();
     if (
       !menu.matches(':popover-open') ||
       menu.querySelectorAll(':scope > a:not(.mx-fallback)').length !== 4

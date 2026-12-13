@@ -20,6 +20,7 @@
 //   node scripts/check-contrast.mjs            # gate
 //   node scripts/check-contrast.mjs --report   # print every pair
 import { readFileSync } from 'node:fs';
+import postcss from 'postcss';
 
 let tokens;
 let telegramPalette;
@@ -325,19 +326,31 @@ for (const theme of ['light', 'dark']) {
 // Public pages ship without the dashboard token sheet. Measure the actual
 // declarations for both themes, including selected and inactive buttons.
 const website = readFileSync(new URL('../packages/css/src/ecosystem.css', import.meta.url), 'utf8');
-const palettes = website.split('}').filter((block) => block.includes('--mx-paper:'));
-if (palettes.length !== 2) throw new Error('Expected light and dark website palettes');
-for (const block of palettes) {
-  const mode = block.includes('color-scheme: dark') ? 'dark' : 'light';
-  const colors = Object.fromEntries(
-    Array.from(
-      block.matchAll(/--mx-([a-z]+):\s*(#[0-9a-f]{6}|#[0-9a-f]{3});/gi),
-      ([, role, hex]) => [
-        role,
-        hex.length === 4 ? '#' + [...hex.slice(1)].map((c) => c + c).join('') : hex,
-      ],
-    ),
-  );
+const palettes = new Map();
+postcss.parse(website).walkRules((rule) => {
+  const declarations = new Map();
+  for (const decl of rule.nodes) {
+    if (decl.type !== 'decl') continue;
+    if (!declarations.get(decl.prop)?.important || decl.important)
+      declarations.set(decl.prop, decl);
+  }
+  const colors = {};
+  for (const role of ['ink', 'muted', 'accent', 'paper', 'card', 'soft']) {
+    const decl = declarations.get('--mx-' + role);
+    if (!decl) continue;
+    const hex = decl.value.trim();
+    if (!/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(hex))
+      throw new Error('Expected a hex color for ' + decl.prop);
+    colors[role] = hex.length === 4 ? '#' + [...hex.slice(1)].map((c) => c + c).join('') : hex;
+  }
+  if (!Object.keys(colors).length) return;
+  const mode = declarations.get('color-scheme')?.value;
+  if (!['light', 'dark'].includes(mode) || palettes.has(mode))
+    throw new Error('Unexpected website palette override');
+  palettes.set(mode, colors);
+});
+if (palettes.size !== 2) throw new Error('Expected light and dark website palettes');
+for (const [mode, colors] of palettes) {
   for (const fg of ['ink', 'muted', 'accent']) {
     for (const bg of ['paper', 'card', 'soft']) {
       if (!colors[fg] || !colors[bg]) throw new Error('Missing website color');
