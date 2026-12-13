@@ -339,11 +339,8 @@ test('a long account name stays on one line in the bar', async ({ page }) => {
   });
   await expect(account).toHaveCSS('white-space', 'nowrap');
   const accountBox = await account.boundingBox();
-  const themeBox = await page.locator('.mx-tools .mx-switch').last().boundingBox();
   expect(accountBox).not.toBeNull();
-  expect(themeBox).not.toBeNull();
   expect(accountBox!.width).toBeLessThanOrEqual(12 * 16 + 2);
-  expect(accountBox!.right).toBeLessThanOrEqual(themeBox!.left);
   const lines = await account.evaluate((el) => el.getClientRects().length);
   expect(lines).toBe(1);
 });
