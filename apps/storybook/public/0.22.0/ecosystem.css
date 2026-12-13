@@ -102,7 +102,7 @@
 }
 .mx-head .mx-logo {
   font: 720 min(1.5rem, 18vw)/1 var(--mx-type);
-  margin-right: auto;
+  margin-inline-end: auto;
   flex: none;
   white-space: nowrap;
   letter-spacing: 0.015em;
@@ -142,7 +142,7 @@
 }
 .mx-tools {
   flex: none;
-  margin-left: auto;
+  margin-inline-start: auto;
   gap: 1.25rem;
 }
 .mx-switch {
@@ -191,7 +191,9 @@
 }
 .mx-head .mx-picker {
   position: fixed;
-  inset: min(var(--mx-height), 35vh) auto auto min(50%, calc((100% - var(--mx-width)) / 2 + 7rem));
+  inset: auto;
+  inset-block-start: min(var(--mx-height), 35vh);
+  inset-inline-start: min(50%, calc((100% - var(--mx-width)) / 2 + 7rem));
   width: min(16rem, 42vw);
   margin: 0;
   padding: 6px;
@@ -239,7 +241,7 @@
   overflow-wrap: anywhere;
 }
 .mx-foot nav {
-  margin-left: auto;
+  margin-inline-start: auto;
   flex-wrap: wrap;
   row-gap: 0;
 }
@@ -280,13 +282,13 @@
   .mx-head .mx-menu {
     display: inline-flex;
     flex: none;
-    margin-right: -6px;
+    margin-inline-end: -6px;
     justify-content: center;
     width: 44px;
   }
   .mx-head .mx-picker {
-    left: auto;
-    right: calc(5% + 48px);
+    inset-inline-start: auto;
+    inset-inline-end: calc(5% + 48px);
     width: min(16rem, calc(90vw - 48px));
   }
   .mx-tools {
@@ -369,7 +371,7 @@
 /* Keep page targets reachable at high zoom and in landscape windows. */
 @media (max-height: 24em) {
   .mx-head .mx-picker {
-    top: 4px;
+    inset-block-start: 4px;
     max-height: calc(100vh - 8px);
     max-height: calc(100dvh - 8px);
   }
@@ -377,7 +379,7 @@
 
 @media (min-width: 961px) and (max-height: 24em) {
   .mx-head .mx-picker {
-    left: auto;
-    right: 4%;
+    inset-inline-start: auto;
+    inset-inline-end: 4%;
   }
 }

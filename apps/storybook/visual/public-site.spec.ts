@@ -166,30 +166,36 @@ test('wrapped navigation cannot hide fragments or cover the mobile trigger', asy
     Math.max(0, header!.y + header!.height),
   );
   const trigger = page.locator('.mx-menu');
-  for (const [width, height, size] of [
-    [640, 120, 32],
-    [640, 250, 32],
-    [640, 400, 32],
-    [320, 800, 64],
-    [320, 120, 64],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await page.evaluate((size) => {
-      document.documentElement.style.fontSize = size + 'px';
-      window.scrollTo(0, 0);
-    }, size);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-    await trigger.focus();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('.mx-picker')).toBeInViewport({ ratio: 1 });
-    await trigger.click({ trial: true, timeout: 2000 });
-    await page.keyboard.press('Tab');
-    const first = page.getByRole('link', { name: 'App', exact: true });
-    await expect(first).toBeFocused();
-    await expect(first).toBeInViewport();
-    await page.keyboard.press('Shift+Tab');
-    await expect(trigger).toBeFocused();
-    await trigger.click({ trial: true, timeout: 2000 });
-    await page.keyboard.press('Escape');
+  for (const direction of ['ltr', 'rtl']) {
+    await page.evaluate((value) => {
+      document.documentElement.dir = value;
+    }, direction);
+    for (const [width, height, size] of [
+      [320, 120, 16],
+      [640, 120, 32],
+      [640, 250, 32],
+      [640, 400, 32],
+      [320, 800, 64],
+      [320, 120, 64],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size + 'px';
+        window.scrollTo(0, 0);
+      }, size);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.mx-picker')).toBeInViewport({ ratio: 1 });
+      await trigger.click({ trial: true, timeout: 2000 });
+      await page.keyboard.press('Tab');
+      const first = page.getByRole('link', { name: 'App', exact: true });
+      await expect(first).toBeFocused();
+      await expect(first).toBeInViewport();
+      await page.keyboard.press('Shift+Tab');
+      await expect(trigger).toBeFocused();
+      await trigger.click({ trial: true, timeout: 2000 });
+      await page.keyboard.press('Escape');
+    }
   }
 });
