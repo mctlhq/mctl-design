@@ -327,15 +327,22 @@ for (const theme of ['light', 'dark']) {
 // declarations for both themes, including selected and inactive buttons.
 const website = readFileSync(new URL('../packages/css/src/ecosystem.css', import.meta.url), 'utf8');
 const palettes = new Map();
-postcss.parse(website).walkRules((rule) => {
+const publicCSS = postcss.parse(website);
+// Keep palette identifiers literal. PostCSS preserves escapes in the AST,
+// whereas the browser decodes them before it resolves custom properties.
+publicCSS.walkDecls((decl) => {
+  if (decl.prop.includes('\\')) throw new Error('Escaped public CSS property: ' + decl.prop);
+});
+publicCSS.walkRules((rule) => {
   const declarations = new Map();
   for (const decl of rule.nodes) {
     if (decl.type !== 'decl') continue;
-    if (!declarations.get(decl.prop)?.important || decl.important)
-      declarations.set(decl.prop, decl);
+    if (decl.prop.startsWith('--mx-') && declarations.has(decl.prop))
+      throw new Error('Duplicate public token: ' + decl.prop);
+    declarations.set(decl.prop, decl);
   }
   const colors = {};
-  for (const role of ['ink', 'muted', 'accent', 'paper', 'card', 'soft']) {
+  for (const role of ['ink', 'muted', 'accent', 'paper', 'card', 'soft', 'mark']) {
     const decl = declarations.get('--mx-' + role);
     if (!decl) continue;
     const hex = decl.value.trim();
@@ -351,6 +358,9 @@ postcss.parse(website).walkRules((rule) => {
 });
 if (palettes.size !== 2) throw new Error('Expected light and dark website palettes');
 for (const [mode, colors] of palettes) {
+  if (!colors.mark || !colors.paper) throw new Error('Missing website wordmark color');
+  add(`website ${mode} mark on paper`, colors.mark, colors.paper);
+
   for (const fg of ['ink', 'muted', 'accent']) {
     for (const bg of ['paper', 'card', 'soft']) {
       if (!colors[fg] || !colors[bg]) throw new Error('Missing website color');
