@@ -62,7 +62,9 @@ test('the fragment directory opens and closes without native popovers', async ({
       <a class="mx-fallback" href="#mx-apps">Menu</a>
       <div id="mx-apps" class="mx-picker"><a class="mx-fallback" href="#mx-bar">Close menu</a>
       <a href="/">Telegram</a></div></nav>
-      <div class="mx-tools"><button>Theme</button></div></div></header></body></html>`,
+      <div class="mx-tools"><button>Theme</button></div></div></header>
+      <main style="height: 200px">Content</main>
+      <footer class="mx-foot"><a href="/github">GitHub</a></footer></body></html>`,
     }),
   );
   await page.goto('https://example.test/');
@@ -71,13 +73,23 @@ test('the fragment directory opens and closes without native popovers', async ({
   });
   const picker = page.locator('.mx-picker');
   await expect(picker).toBeHidden();
-  await page.getByRole('link', { name: 'Menu', exact: true }).click();
+  const trigger = page.getByRole('link', { name: 'Menu', exact: true });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
   await expect(picker).toBeInViewport({ ratio: 1 });
-  await page.getByRole('link', { name: 'Telegram' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Close menu' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Telegram' })).toBeFocused();
   await page.keyboard.press('Tab');
   const theme = page.getByRole('button', { name: 'Theme' });
   await expect(theme).toBeFocused();
   await theme.click({ trial: true });
+  await page.keyboard.press('Tab');
+  const github = page.getByRole('link', { name: 'GitHub' });
+  await expect(github).toBeFocused();
+  await expect(picker).toBeHidden();
+  await github.click({ trial: true, timeout: 2500 });
   await page.getByRole('link', { name: 'Menu', exact: true }).click();
   await page.getByRole('link', { name: 'Close menu' }).click();
   await expect(picker).toBeHidden();

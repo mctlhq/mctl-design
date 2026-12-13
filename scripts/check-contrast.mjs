@@ -327,6 +327,9 @@ for (const theme of ['light', 'dark']) {
 // declarations for both themes, including selected and inactive buttons.
 const website = readFileSync(new URL('../packages/css/src/ecosystem.css', import.meta.url), 'utf8');
 const palettes = new Map();
+// This sheet has no escaped strings. Fail before parsing if escapes
+// could disguise an identifier, a property name or a value.
+if (website.includes('\\')) throw new Error('Use literal names and values in the public sheet');
 const publicCSS = postcss.parse(website);
 // This check is for the two inherited token sets in the standalone sheet.
 // Imports and @property registration could change the cascade or inheritance
@@ -335,8 +338,6 @@ publicCSS.walkAtRules((rule) => {
   if (!['font-face', 'media', 'supports'].includes(rule.name))
     throw new Error('Unsupported public palette at-rule: @' + rule.name);
 });
-// Keep palette identifiers literal. PostCSS preserves escapes in the AST,
-// whereas the browser decodes them before it resolves custom properties.
 // All public text and surface fills use measured roles. A literal override
 // (even in a media query) would otherwise silently skip the palette check.
 const inkRoles = ['ink', 'muted', 'accent', 'mark'];
@@ -344,17 +345,19 @@ const surfaceRoles = ['paper', 'soft', 'card'];
 const cssVar = (role) => `var(--mx-${role})`;
 const foregrounds = new Set(['inherit', ...inkRoles.map(cssVar)]);
 const fills = new Set(['none', ...surfaceRoles.map(cssVar)]);
+// Only the two translucent outside shadows in the kit. A painted inset
+// changes the background behind text without changing background-color.
+const shadows = new Set(['0 12px 42px #0001', '0 1px 4px #0002, 0 0 0 1px #8881']);
 publicCSS.walkDecls((decl) => {
   const property = decl.prop.toLowerCase();
   if (
     (property === 'color' && !foregrounds.has(decl.value)) ||
     (property.startsWith('background') && !fills.has(decl.value)) ||
     (property.endsWith('shadow') &&
-      (property !== 'box-shadow' || /inset|var\(/i.test(decl.value))) ||
+      (property !== 'box-shadow' || !shadows.has(decl.value.replace(/\s+/g, ' ')))) ||
     ['-webkit-text-fill-color', 'opacity', 'filter', 'mix-blend-mode', 'all'].includes(property)
   )
     throw new Error('Use a measured public color role: ' + decl.toString());
-  if (decl.prop.includes('\\')) throw new Error('Escaped public CSS property: ' + decl.prop);
   // Only layout tokens can vary by viewport. This includes declarations
   // nested directly inside a conditional, with no nested CSS rule.
   if (

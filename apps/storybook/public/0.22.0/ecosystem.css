@@ -342,7 +342,7 @@
     position: relative;
     z-index: 3;
   }
-  .mx-site:has(:focus-visible) .mx-picker:target:not(:focus-within) {
+  .mx-site:focus-within .mx-head:not(:focus-within) .mx-picker:target {
     display: none;
   }
 }
