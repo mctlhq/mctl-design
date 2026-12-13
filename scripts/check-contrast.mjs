@@ -339,6 +339,7 @@ publicCSS.walkAtRules((rule) => {
 // whereas the browser decodes them before it resolves custom properties.
 publicCSS.walkDecls((decl) => {
   if (decl.prop.includes('\\')) throw new Error('Escaped public CSS property: ' + decl.prop);
+  if (decl.important) throw new Error('Public styles must remain overridable: ' + decl.prop);
 });
 publicCSS.walkRules((rule) => {
   const declarations = new Map();
@@ -359,8 +360,20 @@ publicCSS.walkRules((rule) => {
   }
   if (!Object.keys(colors).length) return;
   const mode = declarations.get('color-scheme')?.value;
-  if (rule.parent !== publicCSS || !['light', 'dark'].includes(mode) || palettes.has(mode))
-    throw new Error('Unexpected website palette override');
+  const selectors = {
+    light: ['.mx-site'],
+    dark: [
+      ".mx-site:is(.dark, [data-theme='dark'])",
+      "[data-theme='dark'] .mx-site:not([data-theme='light'])",
+    ],
+  };
+  if (
+    rule.parent !== publicCSS ||
+    !Object.hasOwn(selectors, mode) ||
+    palettes.has(mode) ||
+    rule.selectors.join(',') !== selectors[mode].join(',')
+  )
+    throw new Error('Unexpected website palette override: ' + rule.selector);
   palettes.set(mode, colors);
 });
 if (palettes.size !== 2) throw new Error('Expected light and dark website palettes');

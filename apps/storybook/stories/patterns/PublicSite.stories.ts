@@ -25,9 +25,13 @@ export const Ecosystem: StoryObj = {
         .join('|');
     await document.fonts.ready;
     const initial = position();
+    const paper = () => getComputedStyle(bar).getPropertyValue('--mx-paper').trim();
+    const originalPaper = paper();
     for (const button of [other, pressed]) {
       button.click();
       await nextTick();
+      if (!paper() || (paper() === originalPaper) !== (button === pressed))
+        throw new Error('The public color palette did not follow the selected theme');
       if (button.getAttribute('aria-pressed') !== 'true' || initial !== position())
         throw new Error('Theme selection or layout changed unexpectedly');
     }
