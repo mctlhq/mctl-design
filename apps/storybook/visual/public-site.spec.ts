@@ -185,9 +185,10 @@ test('wrapped navigation cannot hide fragments or cover either trigger', async (
   await useSheet(page);
   await page.locator('.mx-links > a').click();
   const header = await page.locator('.mx-head').boundingBox();
-  expect((await page.locator('#details').boundingBox())!.y).toBeGreaterThanOrEqual(
-    Math.max(0, header!.y + header!.height - 1),
-  );
+  const details = await page.locator('#details').boundingBox();
+  const viewport = page.viewportSize()!;
+  expect(details!.y).toBeGreaterThanOrEqual(Math.max(0, header!.y + header!.height - 1));
+  expect(details!.y).toBeLessThan(viewport.height);
   const trigger = page.locator('[popovertarget]:visible');
   for (const direction of ['ltr', 'rtl']) {
     await page.evaluate((value) => {

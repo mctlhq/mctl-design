@@ -19,13 +19,12 @@
   --mx-mark: #b83d28;
   --mx-width: min(1160px, 89%);
   --mx-height: 4.875rem;
+  /* One offset for fragment navigation while the bar is sticky. Hosts with a
+     taller wrapping bar can raise --mx-scroll-pad to the measured height. */
   --mx-scroll-pad: min(calc(var(--mx-height) * 5), 50vh);
   color-scheme: light;
   scrollbar-gutter: stable;
   scroll-padding-top: var(--mx-scroll-pad);
-}
-.mx-site :target {
-  scroll-margin-top: var(--mx-scroll-pad);
 }
 .mx-site[data-theme='dark'],
 .mx-site.dark:not([data-theme]),
