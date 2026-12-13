@@ -1,3 +1,4 @@
+export { publicSitePalette } from './public-site';
 export { color } from './color';
 export { hue } from './hue';
 export { surface } from './surface';

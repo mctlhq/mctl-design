@@ -1,3 +1,4 @@
+import { publicSitePalette } from '@mctlhq/tokens';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -6,7 +7,11 @@ const sheet = readFileSync(
   'utf8',
 );
 
-for (const theme of ['light', 'dark']) {
+function rgb(hex: string) {
+  return 'rgb(' + [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ') + ')';
+}
+
+for (const theme of ['light', 'dark'] as const) {
   test(
     'public document uses the selected palette and keeps its controls visible in ' + theme,
     async ({ page }) => {
@@ -33,64 +38,64 @@ for (const theme of ['light', 'dark']) {
         await page.setViewportSize({ width, height: 800 });
         await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
         await expect(page.locator('.mx-tools')).toBeInViewport({ ratio: 1 });
-        const result = await page.evaluate(() => {
-          const body = getComputedStyle(document.body);
-          const probe = document.createElement('span');
-          document.body.appendChild(probe);
-          const color = (role: string) => {
-            probe.style.color = 'var(--mx-' + role + ')';
-            return getComputedStyle(probe).color;
-          };
-          const matches = body.color === color('ink') && body.backgroundColor === color('paper');
-          probe.remove();
-          return { matches, overflow: document.documentElement.scrollWidth - innerWidth };
-        });
-        expect(result).toEqual({ matches: true, overflow: 0 });
+        const palette = publicSitePalette[theme];
+        const body = page.locator('body');
+        const header = page.locator('.mx-head');
+        for (const region of [body, header]) {
+          await expect(region).toHaveCSS('background-color', rgb(palette.paper));
+          await expect(region).toHaveCSS('color', rgb(palette.ink));
+          await expect(region).toHaveCSS('border-image-source', 'none');
+        }
+        const toggle = page.locator('.mx-switch [aria-pressed=true]');
+        await expect(toggle).toHaveCSS('background-color', rgb(palette.card));
+        await expect(toggle).toHaveCSS('color', rgb(palette.ink));
+        await page.locator('[popovertarget]:visible').click();
+        const menu = page.locator('.mx-picker');
+        await expect(menu).toBeVisible();
+        await expect(menu).toHaveCSS('border-image-source', 'none');
+        await expect(menu).not.toHaveCSS('box-shadow', /inset/);
+        await expect(menu).toHaveCSS('background-color', rgb(palette.card));
+        await expect(menu).toHaveCSS('color', rgb(palette.ink));
+        const item = menu.locator('a');
+        await item.hover();
+        await expect(item).toHaveCSS('background-color', rgb(palette.soft));
+        await expect(item).toHaveCSS('color', rgb(palette.accent));
+        await page.keyboard.press('Escape');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(
+          0,
+        );
       }
     },
   );
 }
 
-test('the fragment directory opens and closes without native popovers', async ({ page }) => {
+test('without popovers all destinations stay in the page and the tab order', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 120 });
-  // Simulate older CSS support and the inert popover attribute.
-  await page.route('https://example.test/', (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      body: `<!doctype html><html class="mx-site"><body><header class="mx-head">
-      <div class="mx-bar" id="mx-bar"><nav class="mx-links">
-      <a class="mx-fallback" href="#mx-apps">Menu</a>
-      <div id="mx-apps" class="mx-picker"><a class="mx-fallback" href="#mx-bar">Close menu</a>
-      <a href="/">Telegram</a></div></nav>
-      <div class="mx-tools"><button>Theme</button></div></div></header>
-      <main style="height: 200px">Content</main>
-      <footer class="mx-foot"><a href="/github">GitHub</a></footer></body></html>`,
-    }),
-  );
-  await page.goto('https://example.test/');
+  await page.setContent(`<!doctype html><html class="mx-site"><body><header class="mx-head">
+     <div class="mx-bar"><nav class="mx-links">
+     <button class="mx-wide" popovertarget="mx-apps">Apps</button>
+     <a class="mx-fallback" href="#mx-apps">Menu</a>
+     <div id="mx-apps" class="mx-picker"><a class="mx-fallback" href="#mx-bar">Close menu</a>
+     <a href="/">Telegram</a><a href="/">Alice</a><a href="/">Job Feed</a><a href="/">Academy</a>
+     <div class="mx-more"><a href="/">Docs</a></div></div><a href="/">Docs</a></nav>
+     <div class="mx-tools"><button>Theme</button></div></div></header>
+     <main style="height:200px">Content</main>
+     <footer class="mx-foot"><a href="/">GitHub</a></footer></body></html>`);
+  // The browser ignores the popover attribute on this path.
   await page.addStyleTag({
     content: sheet.replace('@supports not selector(:popover-open)', '@media all'),
   });
-  const picker = page.locator('.mx-picker');
-  await expect(picker).toBeHidden();
-  const trigger = page.getByRole('link', { name: 'Menu', exact: true });
-  await trigger.focus();
-  await page.keyboard.press('Enter');
-  await expect(picker).toBeInViewport({ ratio: 1 });
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Close menu' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Telegram' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  const theme = page.getByRole('button', { name: 'Theme' });
-  await expect(theme).toBeFocused();
-  await theme.click({ trial: true });
-  await page.keyboard.press('Tab');
-  const github = page.getByRole('link', { name: 'GitHub' });
-  await expect(github).toBeFocused();
-  await expect(picker).toBeHidden();
-  await github.click({ trial: true, timeout: 2500 });
-  await page.getByRole('link', { name: 'Menu', exact: true }).click();
-  await page.getByRole('link', { name: 'Close menu' }).click();
-  await expect(picker).toBeHidden();
+  await expect(page.locator('.mx-head')).toHaveCSS('position', 'relative');
+  const stops = ['Telegram', 'Alice', 'Job Feed', 'Academy', 'Docs', 'Theme', 'GitHub'];
+  for (const label of stops) {
+    await page.keyboard.press('Tab');
+    const item = page.getByText(label, { exact: true }).filter({ visible: true });
+    await expect(item).toBeFocused();
+    await item.click({ trial: true, timeout: 2500 });
+  }
+  for (const label of stops.slice(0, -1).reverse()) {
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByText(label, { exact: true }).filter({ visible: true })).toBeFocused();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });

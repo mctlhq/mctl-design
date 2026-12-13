@@ -329,8 +329,10 @@ links, and any secondary product navigation. Use native auto popovers for
 the app directory and keep product controls out of the global bar.
 
 This public website layer is deliberately independent of the dashboard tokens.
-It follows the brand palette and type scale of mctl.ai. The CSS custom
-properties in `packages/css/src/ecosystem.css` are its source of truth.
+It follows the brand palette and type scale of mctl.ai. The publicSitePalette export in
+`packages/tokens/src/public-site.ts` supplies the CSS build and token contrast tests.
+The browser tests exercise the compiled sheet, including the inline directory
+used by browsers without native popovers.
 Do not replace the default Onest stack or the Mini App theme when updating
 the public sites. A different surface or text colour must pass
 `pnpm check:contrast` for both public themes and ship under a new version.

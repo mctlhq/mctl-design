@@ -40,15 +40,9 @@ export const Ecosystem: StoryObj = {
     ).find((el) => el.offsetWidth);
     const menu = canvasElement.querySelector<HTMLElement>('.mx-picker')!;
     if (!trigger) {
-      const link = canvasElement.querySelector<HTMLAnchorElement>('.mx-links > .mx-fallback');
-      const close = menu.querySelector<HTMLAnchorElement>('.mx-fallback');
-      if (
-        !link?.offsetWidth ||
-        link.hash !== '#' + menu.id ||
-        close?.hash !== '#mx-bar' ||
-        menu.querySelectorAll(':scope > a:not(.mx-fallback)').length !== 4
-      )
-        throw new Error('Missing app directory fallback');
+      const links = menu.querySelectorAll<HTMLAnchorElement>(':scope > a:not(.mx-fallback)');
+      if (links.length !== 4 || Array.from(links).some((link) => !link.offsetWidth))
+        throw new Error('Missing inline app directory');
       return;
     }
     trigger.click();
@@ -88,9 +82,7 @@ export const Ecosystem: StoryObj = {
     <a class="mx-logo" href="https://mctl.ai/" aria-label="MCTL home"><span>M</span>CTL</a>
     <nav class="mx-links" aria-label="MCTL">
       <button type="button" popovertarget="mx-apps" class="mx-wide">Apps <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-      <a class="mx-fallback" href="#mx-apps">Menu</a>
       <div id="mx-apps" class="mx-picker" popover="auto">
-        <a class="mx-fallback" href="#mx-bar">Close menu</a>
         <a href="https://tg.mctl.ai/">Telegram</a>
 <a href="https://alice.mctl.ai/en/">Alice</a>
 <a href="https://gm.mctl.ai/">Job Feed</a>

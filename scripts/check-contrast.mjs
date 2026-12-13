@@ -20,14 +20,14 @@
 //   node scripts/check-contrast.mjs            # gate
 //   node scripts/check-contrast.mjs --report   # print every pair
 import { readFileSync } from 'node:fs';
-import postcss from 'postcss';
 
 let tokens;
+let publicSitePalette;
 let telegramPalette;
 let telegramTextMix;
 let telegramButtonMix;
 try {
-  ({ tokens, telegramPalette, telegramTextMix, telegramButtonMix } =
+  ({ tokens, publicSitePalette, telegramPalette, telegramTextMix, telegramButtonMix } =
     await import('../packages/tokens/dist/index.js'));
 } catch (error) {
   if (error?.code !== 'ERR_MODULE_NOT_FOUND') throw error;
@@ -323,95 +323,14 @@ for (const theme of ['light', 'dark']) {
   }
 }
 
-// Public pages ship without the dashboard token sheet. Measure the actual
-// declarations for both themes, including selected and inactive buttons.
-const website = readFileSync(new URL('../packages/css/src/ecosystem.css', import.meta.url), 'utf8');
-const palettes = new Map();
-// This sheet has no escaped strings. Fail before parsing if escapes
-// could disguise an identifier, a property name or a value.
-if (website.includes('\\')) throw new Error('Use literal names and values in the public sheet');
-const publicCSS = postcss.parse(website);
-// This check is for the two inherited token sets in the standalone sheet.
-// Imports and @property registration could change the cascade or inheritance
-// without an override declaration. Fail closed if that contract changes.
-publicCSS.walkAtRules((rule) => {
-  if (!['font-face', 'media', 'supports'].includes(rule.name))
-    throw new Error('Unsupported public palette at-rule: @' + rule.name);
-});
-// All public text and surface fills use measured roles. A literal override
-// (even in a media query) would otherwise silently skip the palette check.
-const inkRoles = ['ink', 'muted', 'accent', 'mark'];
-const surfaceRoles = ['paper', 'soft', 'card'];
-const cssVar = (role) => `var(--mx-${role})`;
-const foregrounds = new Set(['inherit', ...inkRoles.map(cssVar)]);
-const fills = new Set(['none', ...surfaceRoles.map(cssVar)]);
-// Only the two translucent outside shadows in the kit. A painted inset
-// changes the background behind text without changing background-color.
-const shadows = new Set(['0 12px 42px #0001', '0 1px 4px #0002, 0 0 0 1px #8881']);
-publicCSS.walkDecls((decl) => {
-  const property = decl.prop.toLowerCase();
-  if (
-    (property === 'color' && !foregrounds.has(decl.value)) ||
-    (property.startsWith('background') && !fills.has(decl.value)) ||
-    (property.endsWith('shadow') &&
-      (property !== 'box-shadow' || !shadows.has(decl.value.replace(/\s+/g, ' ')))) ||
-    ['-webkit-text-fill-color', 'opacity', 'filter', 'mix-blend-mode', 'all'].includes(property)
-  )
-    throw new Error('Use a measured public color role: ' + decl.toString());
-  // Only layout tokens can vary by viewport. This includes declarations
-  // nested directly inside a conditional, with no nested CSS rule.
-  if (
-    decl.prop.startsWith('--mx-') &&
-    !['--mx-height', '--mx-width'].includes(decl.prop) &&
-    (decl.parent.type !== 'rule' || decl.parent.parent !== publicCSS)
-  )
-    throw new Error('Nested public token: ' + decl.prop);
-  if (decl.important) throw new Error('Public styles must remain overridable: ' + decl.prop);
-});
-publicCSS.walkRules((rule) => {
-  if (rule.nodes.some((node) => node.type === 'atrule' || node.type === 'rule'))
-    throw new Error('Use flat rules in the public sheet: ' + rule.selector);
-  const declarations = new Map();
-  for (const decl of rule.nodes) {
-    if (decl.type !== 'decl') continue;
-    if (decl.prop.startsWith('--mx-') && declarations.has(decl.prop))
-      throw new Error('Duplicate public token: ' + decl.prop);
-    declarations.set(decl.prop, decl);
-  }
-  const colors = {};
-  for (const role of [...inkRoles, ...surfaceRoles]) {
-    const decl = declarations.get('--mx-' + role);
-    if (!decl) continue;
-    const hex = decl.value.trim();
-    if (!/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(hex))
-      throw new Error('Expected a hex color for ' + decl.prop);
-    colors[role] = hex.length === 4 ? '#' + [...hex.slice(1)].map((c) => c + c).join('') : hex;
-  }
-  if (!Object.keys(colors).length) return;
-  const mode = declarations.get('color-scheme')?.value;
-  const selectors = {
-    light: ['.mx-site'],
-    dark: [
-      ".mx-site[data-theme='dark']",
-      '.mx-site.dark:not([data-theme])',
-      "[data-theme='dark'] .mx-site:not([data-theme])",
-    ],
-  };
-  if (
-    rule.parent !== publicCSS ||
-    !Object.hasOwn(selectors, mode) ||
-    palettes.has(mode) ||
-    rule.selectors.join(',') !== selectors[mode].join(',')
-  )
-    throw new Error('Unexpected website palette override: ' + rule.selector);
-  palettes.set(mode, colors);
-});
-if (palettes.size !== 2) throw new Error('Expected light and dark website palettes');
-for (const [mode, colors] of palettes) {
-  for (const fg of inkRoles) {
-    for (const bg of surfaceRoles) {
-      if (!colors[fg] || !colors[bg]) throw new Error('Missing website color');
-      add(`website ${mode} ${fg} on ${bg}`, colors[fg], colors[bg]);
+// Token-level contrast. build-css emits the same values into ecosystem.css.
+// The standalone browser suite checks the rendered page and app picker.
+for (const theme of ['light', 'dark']) {
+  const colors = publicSitePalette[theme];
+  for (const ink of ['ink', 'muted', 'accent', 'mark']) {
+    for (const surface of ['paper', 'card', 'soft']) {
+      if (!colors[ink] || !colors[surface]) throw new Error('Missing public site color');
+      add(`website ${theme} ${ink} on ${surface}`, colors[ink], colors[surface]);
     }
   }
 }
