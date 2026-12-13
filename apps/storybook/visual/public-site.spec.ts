@@ -187,8 +187,8 @@ test('wrapped navigation cannot hide fragments or cover either trigger', async (
   const header = await page.locator('.mx-head').boundingBox();
   const details = await page.locator('#details').boundingBox();
   const viewport = page.viewportSize()!;
-  expect(details!.y).toBeGreaterThanOrEqual(Math.max(0, header!.y + header!.height - 1));
-  expect(details!.y).toBeLessThan(viewport.height);
+  expect(details!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+  expect(details!.y + details!.height).toBeLessThanOrEqual(viewport.height);
   const trigger = page.locator('[popovertarget]:visible');
   for (const direction of ['ltr', 'rtl']) {
     await page.evaluate((value) => {
@@ -341,7 +341,9 @@ test('a long account name stays on one line in the bar', async ({ page }) => {
   const accountBox = await account.boundingBox();
   const themeBox = await page.locator('.mx-tools .mx-switch').last().boundingBox();
   expect(accountBox).not.toBeNull();
+  expect(themeBox).not.toBeNull();
   expect(accountBox!.width).toBeLessThanOrEqual(12 * 16 + 2);
+  expect(accountBox!.right).toBeLessThanOrEqual(themeBox!.left);
   const lines = await account.evaluate((el) => el.getClientRects().length);
   expect(lines).toBe(1);
 });

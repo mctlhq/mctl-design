@@ -145,11 +145,13 @@
   min-width: 0;
   overflow: hidden;
 }
+/* Direct child of .mx-tools — the usual `<a class="mx-account">` slot. */
 .mx-head .mx-tools > .mx-account:is(a, button, summary) {
   flex: 0 1 auto;
   max-width: 12rem;
   min-width: 0;
   display: inline-block;
+  line-height: 44px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
