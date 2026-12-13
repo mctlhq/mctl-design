@@ -59,6 +59,7 @@
 .mx-head {
   /* The bar can wrap at any text scale. Keep fragment targets unobstructed. */
   position: relative;
+  anchor-scope: --mx-invoker;
   z-index: 35;
   border-bottom: 1px solid var(--mx-line);
 }
@@ -190,13 +191,18 @@
 .mx-picker :is([aria-current='page'], [aria-current='true']) {
   color: var(--mx-accent);
 }
+/* Only the visible trigger generates a box. Switching breakpoints
+   while the directory is open transfers the named anchor with it. */
+.mx-head :is(.mx-wide, .mx-menu) {
+  anchor-name: --mx-invoker;
+}
 .mx-head .mx-picker {
   position: fixed;
   inset: auto;
   inset-block-start: min(var(--mx-height), 35vh);
   /* Keep the panel beside its native invoker, even with multiple lines
      or a partially scrolled header. */
-  position-anchor: auto;
+  position-anchor: --mx-invoker;
   inset-inline-start: calc(anchor(end, 0px) + 8px);
   position-try-fallbacks: --mx-before-trigger, --mx-compact-after, --mx-compact-before;
   width: min(16rem, 34vw);
@@ -258,7 +264,7 @@
     --mx-width: 92%;
   }
 }
-@media (min-width: 961px) and (max-width: 1140px) {
+@media (960px < width <= 1140px) {
   .mx-bar {
     --mx-bar-gap: 1.5rem;
   }
@@ -267,7 +273,7 @@
   }
 }
 /* Even a centered trigger (up to 22vw) has room on one side for
-   the directory. Use the invoker only when both placements are supported. */
+   the directory. Flip before shrinking the panel. */
 @position-try --mx-before-trigger {
   inset-inline-start: auto;
   inset-inline-end: calc(anchor(start) + 8px);
@@ -284,7 +290,7 @@
   inset-inline-start: auto;
   inset-inline-end: calc(anchor(start) + 8px);
 }
-@media (min-width: 961px) {
+@media (width > 960px) {
   .mx-head .mx-logo {
     font-size: min(1.5rem, 3.5vw, 44px);
   }
@@ -377,7 +383,7 @@
 }
 @supports not (
   selector(:popover-open) and (position-try-fallbacks: --mx-before-trigger) and (left: anchor(end))
-    and (position-anchor: auto)
+    and (position-anchor: --mx-invoker) and (anchor-scope: --mx-invoker)
 ) {
   .mx-bar,
   .mx-head .mx-links {

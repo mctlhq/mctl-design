@@ -290,3 +290,32 @@ test('popovers without flip support use inline links after a long desktop label'
   await expect(page.getByRole('link')).toHaveCount(6);
   await expectNoHorizontalScroll(page);
 });
+
+test('an open directory follows the visible trigger across breakpoints', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.setContent(`<!doctype html><html class="mx-site"><body style="margin:0">
+    <header class="mx-head"><div class="mx-bar"><nav class="mx-links">
+      <button class="mx-wide" popovertarget="apps">Browse all MCTL apps and services</button>
+      <div id="apps" class="mx-picker" popover>
+        <a href="#tg">Telegram</a><a href="#alice">Alice</a><a href="#gm">Job Feed</a><a href="#ac">Academy</a>
+      </div>
+    </nav><button popovertarget="apps" class="mx-menu">M</button></div></header>
+  </body></html>`);
+  await useSheet(page);
+  const menu = page.locator('.mx-picker');
+  const active = page.locator('[popovertarget]:visible');
+  await active.click();
+  for (const width of [640, 1000, 640]) {
+    await page.locator('body').evaluate((el, width) => {
+      el.style.marginRight = width === 640 ? '400px' : '0';
+    }, width);
+    await page.setViewportSize({ width, height: 250 });
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    const panel = (await menu.boundingBox())!,
+      button = (await active.boundingBox())!;
+    expect(panel.x + panel.width <= button.x || button.x + button.width <= panel.x).toBe(true);
+    await active.click({ trial: true, timeout: 2000 });
+  }
+  await active.click();
+  await expect(menu).toBeHidden();
+});
