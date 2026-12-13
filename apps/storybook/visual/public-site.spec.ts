@@ -1,3 +1,4 @@
+import { serveLocalFonts } from './fonts';
 import { publicSitePalette } from '@mctlhq/tokens';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -57,6 +58,13 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(menu).toHaveCSS('background-color', rgb(palette.card));
         await expect(menu).toHaveCSS('color', rgb(palette.ink));
         const item = menu.locator('a');
+        await page.mouse.move(0, 0);
+        await expect(item).toHaveCSS('color', rgb(palette.ink));
+        await expect(item).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(item).toHaveCSS('border-image-source', 'none');
+        await expect(item).toHaveCSS('box-shadow', 'none');
+        await item.focus();
+        await expect(item).toHaveCSS('color', rgb(palette.ink));
         await item.hover();
         await expect(item).toHaveCSS('background-color', rgb(palette.soft));
         await expect(item).toHaveCSS('color', rgb(palette.accent));
@@ -98,4 +106,41 @@ test('without popovers all destinations stay in the page and the tab order', asy
     await expect(page.getByText(label, { exact: true }).filter({ visible: true })).toBeFocused();
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test('tabbing out of the app directory uncovers the next page link', async ({ page }) => {
+  await serveLocalFonts(page);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(
+    '/iframe.html?id=patterns-public-site--ecosystem&viewMode=story&globals=theme:light',
+  );
+  await page.waitForFunction(
+    () =>
+      (window as unknown as { __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } } })
+        .__STORYBOOK_PREVIEW__?.currentRender?.phase === 'finished',
+  );
+  await page.locator('main').evaluate((main) => {
+    const link = document.createElement('a');
+    link.href = '#content';
+    link.textContent = 'Next page';
+    link.style.cssText = 'position: fixed; top: 100px; left: 100px';
+    main.prepend(link);
+  });
+  const trigger = page.locator('.mx-menu');
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const menu = page.locator('.mx-picker');
+  await expect(menu).toBeVisible();
+  const links = menu.locator('a:visible');
+  await expect(links).toHaveCount(7);
+  for (const link of await links.all()) {
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+  }
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Next page' })).toBeFocused();
+  await expect(menu).toBeHidden();
+  await page.keyboard.press('Shift+Tab');
+  await expect(trigger).toBeFocused();
+  await expect(menu).toBeHidden();
 });

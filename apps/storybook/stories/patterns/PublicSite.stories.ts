@@ -1,6 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { ref, nextTick, onUnmounted } from 'vue';
+import { ref, nextTick, onMounted, onUnmounted } from 'vue';
 import '@mctlhq/css/ecosystem.css';
+
+function dismissDirectory(event: FocusEvent) {
+  const menu = document.getElementById('mx-apps');
+  const target = event.target;
+  if (!menu?.hidePopover || !(target instanceof Element) || menu.contains(target)) return;
+  if (target.getAttribute('popovertarget') === menu.id) return;
+  if (menu.matches(':popover-open')) menu.hidePopover();
+}
 
 export default {
   title: 'Patterns/Public Site',
@@ -71,7 +79,11 @@ export const Ecosystem: StoryObj = {
         theme.value = root.dataset.theme ?? 'light';
       });
       observer.observe(root, { attributeFilter: ['data-theme'] });
-      onUnmounted(() => observer.disconnect());
+      onMounted(() => document.addEventListener('focusin', dismissDirectory));
+      onUnmounted(() => {
+        document.removeEventListener('focusin', dismissDirectory);
+        observer.disconnect();
+      });
       return { theme };
     },
     template: `
