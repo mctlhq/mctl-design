@@ -337,7 +337,24 @@ publicCSS.walkAtRules((rule) => {
 });
 // Keep palette identifiers literal. PostCSS preserves escapes in the AST,
 // whereas the browser decodes them before it resolves custom properties.
+// All public text and surface fills use measured roles. A literal override
+// (even in a media query) would otherwise silently skip the palette check.
+const foregrounds = new Set([
+  'inherit',
+  'var(--mx-ink)',
+  'var(--mx-muted)',
+  'var(--mx-accent)',
+  'var(--mx-mark)',
+]);
+const fills = new Set(['none', 'var(--mx-paper)', 'var(--mx-soft)', 'var(--mx-card)']);
 publicCSS.walkDecls((decl) => {
+  const property = decl.prop.toLowerCase();
+  if (
+    (property === 'color' && !foregrounds.has(decl.value)) ||
+    (property.startsWith('background') && !fills.has(decl.value)) ||
+    ['-webkit-text-fill-color', 'opacity', 'filter', 'mix-blend-mode', 'all'].includes(property)
+  )
+    throw new Error('Use a measured public color role: ' + decl.toString());
   if (decl.prop.includes('\\')) throw new Error('Escaped public CSS property: ' + decl.prop);
   // Only layout tokens can vary by viewport. This includes declarations
   // nested directly inside a conditional, with no nested CSS rule.
