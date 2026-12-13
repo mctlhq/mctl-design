@@ -23,7 +23,10 @@ for (const theme of ['light', 'dark']) {
           <button aria-pressed="true">A</button><button aria-pressed="false">B</button>
         </div></div>
         <button popovertarget="directory" class="mx-menu">M</button>
-      </div></header><main>Example</main></body></html>`);
+      </div></header><main>Example</main>
+      <footer class="mx-foot"><small>© MCTL</small><nav>
+        <a href="/">Docs</a><a href="/privacy">${'Destination'.repeat(16)}</a>
+      </nav></footer></body></html>`);
       await page.addStyleTag({ content: sheet });
       for (const width of [320, 961, 1440]) {
         await page.setViewportSize({ width, height: 800 });
@@ -46,3 +49,28 @@ for (const theme of ['light', 'dark']) {
     },
   );
 }
+
+test('the fragment directory opens and closes without native popovers', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  // Simulate older CSS support and the inert popover attribute.
+  await page.route('https://example.test/', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html class="mx-site"><body><header class="mx-head">
+      <div class="mx-bar" id="mx-bar"><nav class="mx-links">
+      <a class="mx-fallback" href="#mx-apps">Menu</a>
+      <div id="mx-apps" class="mx-picker"><a class="mx-fallback" href="#mx-bar">Close menu</a>
+      <a href="/">Telegram</a></div></nav></div></header></body></html>`,
+    }),
+  );
+  await page.goto('https://example.test/');
+  await page.addStyleTag({
+    content: sheet.replace('@supports not selector(:popover-open)', '@media all'),
+  });
+  const picker = page.locator('.mx-picker');
+  await expect(picker).toBeHidden();
+  await page.getByRole('link', { name: 'Menu', exact: true }).click();
+  await expect(picker).toBeVisible();
+  await page.getByRole('link', { name: 'Close menu' }).click();
+  await expect(picker).toBeHidden();
+});

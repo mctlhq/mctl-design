@@ -339,16 +339,19 @@ publicCSS.walkAtRules((rule) => {
 // whereas the browser decodes them before it resolves custom properties.
 // All public text and surface fills use measured roles. A literal override
 // (even in a media query) would otherwise silently skip the palette check.
-const foregrounds = new Set([
-  'inherit',
-  'var(--mx-ink)',
-  'var(--mx-muted)',
-  'var(--mx-accent)',
-  'var(--mx-mark)',
-]);
+const foregrounds = new Set(['inherit', 'var(--mx-ink)', 'var(--mx-muted)', 'var(--mx-accent)']);
 const fills = new Set(['none', 'var(--mx-paper)', 'var(--mx-soft)', 'var(--mx-card)']);
 publicCSS.walkDecls((decl) => {
   const property = decl.prop.toLowerCase();
+  // The wordmark is only measured on the header paper. No other selector
+  // may use its ink, including link hover or the selected theme.
+  if (
+    property === 'color' &&
+    decl.parent.selector === '.mx-logo span' &&
+    decl.value === 'var(--mx-mark)' &&
+    !decl.important
+  )
+    return;
   if (
     (property === 'color' && !foregrounds.has(decl.value)) ||
     (property.startsWith('background') && !fills.has(decl.value)) ||

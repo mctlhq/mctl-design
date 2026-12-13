@@ -215,6 +215,12 @@
   flex-wrap: wrap;
   row-gap: 0.5rem;
 }
+.mx-foot > *,
+.mx-foot a {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .mx-foot nav {
   margin-left: auto;
   flex-wrap: wrap;
