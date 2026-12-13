@@ -333,14 +333,36 @@ test('the story closes an open directory and restores keyboard focus on a layout
       (window as unknown as { __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } } })
         .__STORYBOOK_PREVIEW__?.currentRender?.phase === 'finished',
   );
+  async function resize(width: number) {
+    await page.setViewportSize({ width, height: 800 });
+    // Media query notifications run in the rendering phase after resize.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  }
   const menu = page.locator('.mx-picker');
   const button = page.locator('[popovertarget]:visible');
+  for (const width of [640, 1200]) {
+    await button.focus();
+    await resize(width);
+    await expect(button).toBeFocused();
+    await expect(menu).toBeHidden();
+  }
+  const theme = page.locator('[data-mx-theme=dark]');
+  await theme.focus();
+  for (const width of [640, 1200]) {
+    await resize(width);
+    await expect(theme).toBeFocused();
+  }
   for (const width of [640, 1200]) {
     await button.focus();
     await page.keyboard.press('Enter');
     await page.keyboard.press('Tab');
     await expect(menu.locator('a').first()).toBeFocused();
-    await page.setViewportSize({ width, height: 800 });
+    await resize(width);
     await expect(menu).toBeHidden();
     await expect(button).toBeFocused();
     await page.keyboard.press('Escape');

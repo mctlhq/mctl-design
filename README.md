@@ -327,8 +327,11 @@ Add `mx-site` to the document root and resolve the saved light or dark theme
 on that element before paint. The host owns theme persistence, localized
 links, and any secondary product navigation. Use native auto popovers for
 the app directory and keep product controls out of the global bar.
-Follow the story's focusin handler to close the picker when keyboard focus
-leaves it. Native light dismissal covers Escape and pointer clicks.
+Follow the story's focus handlers. Close the picker on focus exit. When
+the 960px media query changes, dismiss the open directory and transfer
+keyboard focus to its visible button. Handle focusout from a control hidden
+by the breakpoint even when the directory was closed. Native light dismissal
+covers Escape and pointer clicks.
 
 This public website layer is deliberately independent of the dashboard tokens.
 It follows the brand palette and type scale of mctl.ai. The publicSitePalette export in

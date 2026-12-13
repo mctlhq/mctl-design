@@ -2,15 +2,32 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref, nextTick, onMounted, onUnmounted } from 'vue';
 import '@mctlhq/css/ecosystem.css';
 
-// The native return-focus target disappears when the header switches layout.
-function closeOnLayoutChange() {
-  const menu = document.getElementById('mx-apps');
-  if (!menu?.hidePopover || !menu.matches(':popover-open')) return;
-  menu.hidePopover();
+function focusDirectoryTrigger() {
   const buttons = document.querySelectorAll<HTMLButtonElement>('[popovertarget="mx-apps"]');
   Array.from(buttons)
     .find((button) => button.getClientRects().length)
     ?.focus();
+}
+
+// A layout change can blur a hidden control before matchMedia fires.
+// A normal Tab or click has a visible source or a destination of its own.
+function restoreHiddenControl(event: FocusEvent) {
+  const target = event.target;
+  if (event.relatedTarget || !(target instanceof HTMLElement) || target.getClientRects().length)
+    return;
+  if (target.matches('.mx-head [popovertarget="mx-apps"], .mx-links > a')) {
+    focusDirectoryTrigger();
+  }
+}
+
+function closeOnLayoutChange() {
+  const menu = document.getElementById('mx-apps');
+  if (!menu?.hidePopover || !menu.matches(':popover-open')) return;
+  const restore =
+    menu.contains(document.activeElement) ||
+    document.activeElement?.matches('[popovertarget="mx-apps"]');
+  menu.hidePopover();
+  if (restore) focusDirectoryTrigger();
 }
 function dismissDirectory(event: FocusEvent) {
   const menu = document.getElementById('mx-apps');
@@ -92,11 +109,13 @@ export const Ecosystem: StoryObj = {
       const layout = window.matchMedia('(max-width: 960px)');
       onMounted(() => {
         document.addEventListener('focusin', dismissDirectory);
+        document.addEventListener('focusout', restoreHiddenControl);
         layout.addEventListener('change', closeOnLayoutChange);
       });
       onUnmounted(() => {
         layout.removeEventListener('change', closeOnLayoutChange);
         document.removeEventListener('focusin', dismissDirectory);
+        document.removeEventListener('focusout', restoreHiddenControl);
         observer.disconnect();
       });
       return { theme };
