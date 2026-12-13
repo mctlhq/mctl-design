@@ -339,9 +339,19 @@ publicCSS.walkAtRules((rule) => {
 // whereas the browser decodes them before it resolves custom properties.
 publicCSS.walkDecls((decl) => {
   if (decl.prop.includes('\\')) throw new Error('Escaped public CSS property: ' + decl.prop);
+  // Only layout tokens can vary by viewport. This includes declarations
+  // nested directly inside a conditional, with no nested CSS rule.
+  if (
+    decl.prop.startsWith('--mx-') &&
+    !['--mx-height', '--mx-width'].includes(decl.prop) &&
+    (decl.parent.type !== 'rule' || decl.parent.parent !== publicCSS)
+  )
+    throw new Error('Nested public token: ' + decl.prop);
   if (decl.important) throw new Error('Public styles must remain overridable: ' + decl.prop);
 });
 publicCSS.walkRules((rule) => {
+  if (rule.nodes.some((node) => node.type === 'atrule' || node.type === 'rule'))
+    throw new Error('Use flat rules in the public sheet: ' + rule.selector);
   const declarations = new Map();
   for (const decl of rule.nodes) {
     if (decl.type !== 'decl') continue;
@@ -363,8 +373,9 @@ publicCSS.walkRules((rule) => {
   const selectors = {
     light: ['.mx-site'],
     dark: [
-      ".mx-site:is(.dark, [data-theme='dark'])",
-      "[data-theme='dark'] .mx-site:not([data-theme='light'])",
+      ".mx-site[data-theme='dark']",
+      '.mx-site.dark:not([data-theme])',
+      "[data-theme='dark'] .mx-site:not([data-theme])",
     ],
   };
   if (
