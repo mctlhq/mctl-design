@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { ref } from 'vue';
+import { ref, nextTick, onUnmounted } from 'vue';
 import '@mctlhq/css/ecosystem.css';
 
 export default {
@@ -8,20 +8,64 @@ export default {
 } satisfies Meta;
 
 export const Ecosystem: StoryObj = {
+  play: async ({ canvasElement }) => {
+    const pressed = canvasElement.querySelector<HTMLButtonElement>(
+      '[data-mx-theme][aria-pressed="true"]',
+    )!;
+    const other = canvasElement.querySelector<HTMLButtonElement>(
+      '[data-mx-theme][aria-pressed="false"]',
+    )!;
+    const bar = canvasElement.querySelector('.mx-bar')!;
+    const position = () =>
+      [pressed, other, bar]
+        .map((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return [x, y, width, height].join(',');
+        })
+        .join('|');
+    await document.fonts.ready;
+    const initial = position();
+    for (const button of [other, pressed]) {
+      button.click();
+      await nextTick();
+      if (button.getAttribute('aria-pressed') !== 'true' || initial !== position())
+        throw new Error('Theme selection or layout changed unexpectedly');
+    }
+    const trigger = Array.from(
+      canvasElement.querySelectorAll<HTMLButtonElement>('[popovertarget]'),
+    ).find((el) => el.offsetWidth)!;
+    trigger.click();
+    const menu = canvasElement.querySelector<HTMLElement>('.mx-picker')!;
+    if (
+      !menu.matches(':popover-open') ||
+      menu.querySelectorAll(':scope > a:not(.mx-fallback)').length !== 4
+    )
+      throw new Error('Missing app directory');
+    menu.hidePopover();
+    if (menu.matches(':popover-open')) throw new Error('App directory did not close');
+  },
   render: () => ({
     setup() {
-      return { theme: ref(document.documentElement.dataset.theme ?? 'light') };
+      const root = document.documentElement;
+      const theme = ref(root.dataset.theme ?? 'light');
+      const observer = new MutationObserver(() => {
+        theme.value = root.dataset.theme ?? 'light';
+      });
+      observer.observe(root, { attributeFilter: ['data-theme'] });
+      onUnmounted(() => observer.disconnect());
+      return { theme };
     },
     template: `
     <div class="mx-site" :data-theme="theme">
       <div class="mx-page" style="min-height:100vh;display:flex;flex-direction:column">
       <header class="mx-head">
-  <div class="mx-bar">
+  <div class="mx-bar" id="mx-bar">
     <a class="mx-logo" href="https://mctl.ai/" aria-label="MCTL home"><span>M</span>CTL</a>
     <nav class="mx-links" aria-label="MCTL">
       <button type="button" popovertarget="mx-apps" class="mx-wide">Apps <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-      <button type="button" popovertarget="mx-apps" class="mx-menu" aria-label="MCTL menu"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
+      <a class="mx-fallback" href="#mx-apps">Menu</a>
       <div id="mx-apps" class="mx-picker" popover="auto">
+        <a class="mx-fallback" href="#mx-bar">Close menu</a>
         <a href="https://tg.mctl.ai/">Telegram</a>
 <a href="https://alice.mctl.ai/en/">Alice</a>
 <a href="https://gm.mctl.ai/">Job Feed</a>
@@ -36,6 +80,7 @@ export const Ecosystem: StoryObj = {
 <button type="button" data-mx-theme="dark" :aria-pressed="theme === 'dark'" @click="theme = 'dark'" aria-label="Dark theme"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg></button>
 </div>
     </div>
+        <button type="button" popovertarget="mx-apps" class="mx-menu" aria-label="MCTL menu"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
   </div>
 </header>
       <main style="width:var(--mx-width);margin:auto;padding:3rem 0">

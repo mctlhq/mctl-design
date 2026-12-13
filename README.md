@@ -331,3 +331,10 @@ the app directory and keep product controls out of the global bar.
 ## License
 
 Apache-2.0 — see [LICENSE](./LICENSE).
+
+This public website layer is deliberately independent of the dashboard tokens.
+It follows the brand palette and type scale of mctl.ai. The CSS custom
+properties in `packages/css/src/ecosystem.css` are its source of truth.
+Do not replace the default Onest stack or the Mini App theme when updating
+the public sites. A different surface or text colour must pass
+`pnpm check:contrast` for both public themes and ship under a new version.

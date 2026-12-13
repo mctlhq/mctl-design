@@ -43,7 +43,9 @@ const publicKit = ['ecosystem.css', 'syne-latin-wght-normal.woff2', 'syne-OFL.tx
 for (const name of publicKit.slice(1)) copyFileSync(join(src, name), join(dist, name));
 writeFileSync(join(dist, 'tailwind.css'), tailwindV4Css(tokens, version));
 
-console.log('css: wrote theme.css, global.css, prose.css, site.css, telegram.css, tailwind.css');
+console.log(
+  `css: wrote theme.css, global.css, prose.css, site.css, telegram.css, tailwind.css, ${publicKit.join(', ')}`,
+);
 
 // Copy mctl.css bundle into the Storybook public dir so it's served at
 // https://ui.mctl.ai/mctl.css for CDN consumers (e.g. mctl-telegram).
@@ -85,6 +87,6 @@ if (existsSync(storybookPublic)) {
   // section, footer). Older version directories simply do not have it.
   copyFileSync(join(dist, 'site.css'), join(versioned, 'site.css'));
   console.log(
-    `css: copied mctl.css, global.css, prose.css, site.css to storybook/public/${version}/`,
+    `css: copied mctl.css, global.css, prose.css, site.css, ${publicKit.join(', ')} to storybook/public/${version}/`,
   );
 }

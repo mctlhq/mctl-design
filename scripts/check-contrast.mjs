@@ -322,6 +322,30 @@ for (const theme of ['light', 'dark']) {
   }
 }
 
+// Public pages ship without the dashboard token sheet. Measure the actual
+// declarations for both themes, including selected and inactive buttons.
+const website = readFileSync(new URL('../packages/css/src/ecosystem.css', import.meta.url), 'utf8');
+const palettes = website.split('}').filter((block) => block.includes('--mx-paper:'));
+if (palettes.length !== 2) throw new Error('Expected light and dark website palettes');
+for (const block of palettes) {
+  const mode = block.includes('color-scheme: dark') ? 'dark' : 'light';
+  const colors = Object.fromEntries(
+    Array.from(
+      block.matchAll(/--mx-([a-z]+):\s*(#[0-9a-f]{6}|#[0-9a-f]{3});/gi),
+      ([, role, hex]) => [
+        role,
+        hex.length === 4 ? '#' + [...hex.slice(1)].map((c) => c + c).join('') : hex,
+      ],
+    ),
+  );
+  for (const fg of ['ink', 'muted', 'accent']) {
+    for (const bg of ['paper', 'card', 'soft']) {
+      if (!colors[fg] || !colors[bg]) throw new Error('Missing website color');
+      add(`website ${mode} ${fg} on ${bg}`, colors[fg], colors[bg]);
+    }
+  }
+}
+
 // label -> the ratio it measures today. A known pair may not get worse.
 // Empty since 0.14.0: every pair meets AA. Keep the ratchet for the next
 // failure that has to wait on a palette decision: list it here with the exact

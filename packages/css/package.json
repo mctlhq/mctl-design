@@ -8,6 +8,8 @@
     "./theme.css": "./dist/theme.css",
     "./global.css": "./dist/global.css",
     "./prose.css": "./dist/prose.css",
+    "./syne-latin-wght-normal.woff2": "./dist/syne-latin-wght-normal.woff2",
+    "./syne-OFL.txt": "./dist/syne-OFL.txt",
     "./ecosystem.css": "./dist/ecosystem.css",
     "./site.css": "./dist/site.css",
     "./telegram.css": "./dist/telegram.css",
