@@ -145,30 +145,51 @@ test('tabbing out of the app directory uncovers the next page link', async ({ pa
   await expect(menu).toBeHidden();
 });
 
-test('sticky navigation leaves fragment headings visible and the directory fits at 200% text size', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 640, height: 800 });
-  await page.setContent(`<!doctype html><html class="mx-site"><body style="margin:0">
+test('wrapped navigation cannot hide fragments or cover the mobile trigger', async ({ page }) => {
+  await page.setViewportSize({ width: 961, height: 800 });
+  await page.setContent(`<!doctype html><html class="mx-site" style="font-size:32px"><body style="margin:0">
     <header class="mx-head"><div class="mx-bar">
-      <button popovertarget="apps" class="mx-menu">M</button>
+      <a class="mx-logo" href="/">MCTL</a>
+      <nav class="mx-links"><button popovertarget="apps" class="mx-wide">Apps</button>
       <div popover id="apps" class="mx-picker"><a href="#details">App</a><a href="#more">More</a></div>
+      <a href="#details">A<br>six<br>line<br>link<br>to<br>details</a></nav>
+      <div class="mx-tools"><div class="mx-switch"><button>EN</button><button>RU</button></div>
+      <div class="mx-switch"><button>A</button><button>B</button></div></div>
+      <button popovertarget="apps" class="mx-menu" aria-label="Menu"><svg width="22" height="22"></svg></button>
     </div></header>
-    <main><a href="#details">Details</a><div style="height:150vh"></div>
+    <main><div style="height:150vh"></div>
     <h2 id="details">Heading</h2><div id="more" style="height:150vh"></div></main></body></html>`);
   await page.addStyleTag({ content: sheet });
-  await page.locator('#details').evaluate((el) => el.scrollIntoView());
+  await page.locator('.mx-links > a').click();
   const header = await page.locator('.mx-head').boundingBox();
-  expect((await page.locator('#details').boundingBox())!.y).toBeGreaterThan(header!.height);
-  for (const height of [120, 250, 400]) {
-    await page.setViewportSize({ width: 640, height });
-    await page.evaluate(() => {
-      document.documentElement.style.fontSize = '32px';
+  expect((await page.locator('#details').boundingBox())!.y).toBeGreaterThanOrEqual(
+    Math.max(0, header!.y + header!.height),
+  );
+  const trigger = page.locator('.mx-menu');
+  for (const [width, height, size] of [
+    [640, 120, 32],
+    [640, 250, 32],
+    [640, 400, 32],
+    [320, 800, 64],
+    [320, 120, 64],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size + 'px';
       window.scrollTo(0, 0);
-    });
-    await page.locator('.mx-menu').click();
+    }, size);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    await trigger.focus();
+    await page.keyboard.press('Enter');
     await expect(page.locator('.mx-picker')).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('link', { name: 'App', exact: true })).toBeInViewport({ ratio: 1 });
+    await trigger.click({ trial: true, timeout: 2000 });
+    await page.keyboard.press('Tab');
+    const first = page.getByRole('link', { name: 'App', exact: true });
+    await expect(first).toBeFocused();
+    await expect(first).toBeInViewport();
+    await page.keyboard.press('Shift+Tab');
+    await expect(trigger).toBeFocused();
+    await trigger.click({ trial: true, timeout: 2000 });
     await page.keyboard.press('Escape');
   }
 });
