@@ -197,8 +197,7 @@
   /* Keep the panel beside its native invoker, even with multiple lines
      or a partially scrolled header. Older engines use the far half. */
   inset-inline-start: 52%;
-  inset-inline-start: calc(anchor(end, 52%) + 8px);
-  width: min(16rem, 42vw);
+  width: min(16rem, 34vw);
   margin: 0;
   padding: 6px;
   max-height: calc(100vh - min(var(--mx-height), 35vh) - 8px);
@@ -265,7 +264,20 @@
     gap: 1.03rem;
   }
 }
+/* Even a centered trigger (up to 22vw) has room on one side for
+   the directory. Use the invoker only when both placements are supported. */
+@position-try --mx-before-trigger {
+  inset-inline-start: auto;
+  inset-inline-end: calc(anchor(start) + 8px);
+}
 @media (min-width: 961px) {
+  @supports (position-try-fallbacks: --mx-before-trigger) and (left: anchor(end)) {
+    .mx-head .mx-picker {
+      position-anchor: auto;
+      inset-inline-start: calc(anchor(end, 52%) + 8px);
+      position-try-fallbacks: --mx-before-trigger;
+    }
+  }
   .mx-head .mx-logo {
     font-size: min(1.5rem, 3.5vw, 44px);
   }

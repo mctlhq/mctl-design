@@ -3,10 +3,20 @@ import { publicSitePalette } from '@mctlhq/tokens';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
+const syne = readFileSync(
+  new URL('../../../packages/css/dist/syne-latin-wght-normal.woff2', import.meta.url),
+);
 const sheet = readFileSync(
   new URL('../../../packages/css/dist/ecosystem.css', import.meta.url),
   'utf8',
-);
+).replace('./syne-latin-wght-normal.woff2', 'data:font/woff2;base64,' + syne.toString('base64'));
+
+async function useSheet(page: Page, content = sheet) {
+  await page.addStyleTag({ content });
+  expect(
+    await page.evaluate(async () => (await document.fonts.load('720 24px Syne')).length),
+  ).toBeGreaterThan(0);
+}
 
 // A reserved scrollbar gutter can make the root scrollWidth smaller
 // than its clientWidth on Linux. Test the actual scroll range in both
@@ -50,7 +60,7 @@ for (const theme of ['light', 'dark'] as const) {
       <footer class="mx-foot"><small>© MCTL</small><nav>
         <a href="/">Docs</a><a href="/privacy">${'Destination'.repeat(16)}</a>
       </nav></footer></body></html>`);
-      await page.addStyleTag({ content: sheet });
+      await useSheet(page);
       await expect(page.locator('.mx-head')).toHaveCSS('box-shadow', 'none');
       for (const width of [320, 961, 1440]) {
         await page.setViewportSize({ width, height: 800 });
@@ -105,9 +115,7 @@ test('without popovers all destinations stay in the page and the tab order', asy
      <main style="height:200px">Content</main>
      <footer class="mx-foot"><a href="/">GitHub</a></footer></body></html>`);
   // The browser ignores the popover attribute on this path.
-  await page.addStyleTag({
-    content: sheet.replace('@supports not selector(:popover-open)', '@media all'),
-  });
+  await useSheet(page, sheet.replace('@supports not selector(:popover-open)', '@media all'));
   await expect(page.locator('.mx-head')).toHaveCSS('position', 'relative');
   const stops = ['Telegram', 'Alice', 'Job Feed', 'Academy', 'Docs', 'Theme', 'GitHub'];
   for (const label of stops) {
@@ -174,7 +182,7 @@ test('wrapped navigation cannot hide fragments or cover either trigger', async (
     </div></header>
     <main><div style="height:150vh"></div>
     <h2 id="details">Heading</h2><div id="more" style="height:150vh"></div></main></body></html>`);
-  await page.addStyleTag({ content: sheet });
+  await useSheet(page);
   await page.locator('.mx-links > a').click();
   const header = await page.locator('.mx-head').boundingBox();
   expect((await page.locator('#details').boundingBox())!.y).toBeGreaterThanOrEqual(
@@ -215,5 +223,37 @@ test('wrapped navigation cannot hide fragments or cover either trigger', async (
       await trigger.click({ trial: true, timeout: 2000 });
       await page.keyboard.press('Escape');
     }
+  }
+});
+
+test('the directory opens on the side with enough room for a late Apps button', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.setContent(`<!doctype html><html class="mx-site" style="font-size:32px">
+    <body style="margin:0"><header class="mx-head"><div class="mx-bar"><nav class="mx-links">
+    <a href="#docs" style="width:600px">Documentation</a>
+    <button popovertarget="apps" class="mx-wide">Apps</button>
+    <div popover id="apps" class="mx-picker"><a href="#alice">Alice</a></div>
+    </nav></div></header></body></html>`);
+  await useSheet(page);
+  const trigger = page.locator('.mx-wide');
+  for (const dir of ['ltr', 'rtl']) {
+    await page.evaluate((dir) => {
+      document.documentElement.dir = dir;
+    }, dir);
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const menu = page.locator('.mx-picker');
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    const panel = (await menu.boundingBox())!,
+      button = (await trigger.boundingBox())!;
+    if (dir === 'ltr') expect(panel.x + panel.width).toBeLessThan(button.x);
+    else expect(panel.x).toBeGreaterThan(button.x + button.width);
+    await page.keyboard.press('Tab');
+    await expect(menu.locator('a')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await trigger.click({ trial: true, timeout: 2000 });
+    await page.keyboard.press('Escape');
   }
 });
