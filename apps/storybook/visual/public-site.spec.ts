@@ -1,12 +1,29 @@
 import { serveLocalFonts } from './fonts';
 import { publicSitePalette } from '@mctlhq/tokens';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const sheet = readFileSync(
   new URL('../../../packages/css/dist/ecosystem.css', import.meta.url),
   'utf8',
 );
+
+// A reserved scrollbar gutter can make the root scrollWidth smaller
+// than its clientWidth on Linux. Test the actual scroll range in both
+// directions, including negative scrollLeft on RTL pages.
+async function expectNoHorizontalScroll(page: Page) {
+  const range = await page.evaluate(() => {
+    const root = document.scrollingElement!;
+    const original = root.scrollLeft;
+    root.scrollLeft = root.scrollWidth;
+    const right = root.scrollLeft;
+    root.scrollLeft = -root.scrollWidth;
+    const left = root.scrollLeft;
+    root.scrollLeft = original;
+    return right - left;
+  });
+  expect(range).toBe(0);
+}
 
 function rgb(hex: string) {
   return 'rgb(' + [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ') + ')';
@@ -17,7 +34,7 @@ for (const theme of ['light', 'dark'] as const) {
     'public document uses the selected palette and keeps its controls visible in ' + theme,
     async ({ page }) => {
       // A standalone consuming page, including a stale class from a host framework.
-      await page.setContent(`<html class="mx-site dark" data-theme="${theme}">
+      await page.setContent(`<!doctype html><html class="mx-site dark" data-theme="${theme}">
       <body><header class="mx-head"><div class="mx-bar">
         <a class="mx-logo" href="/">MCTL</a>
         <nav class="mx-links">
@@ -69,11 +86,7 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(item).toHaveCSS('background-color', rgb(palette.soft));
         await expect(item).toHaveCSS('color', rgb(palette.accent));
         await page.keyboard.press('Escape');
-        expect(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          ),
-        ).toBe(0);
+        await expectNoHorizontalScroll(page);
       }
     },
   );
@@ -107,11 +120,7 @@ test('without popovers all destinations stay in the page and the tab order', asy
     await page.keyboard.press('Shift+Tab');
     await expect(page.getByText(label, { exact: true }).filter({ visible: true })).toBeFocused();
   }
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    ),
-  ).toBe(0);
+  await expectNoHorizontalScroll(page);
 });
 
 test('tabbing out of the app directory uncovers the next page link', async ({ page }) => {
@@ -192,11 +201,7 @@ test('wrapped navigation cannot hide fragments or cover either trigger', async (
         document.documentElement.style.fontSize = size + 'px';
         window.scrollTo(0, 0);
       }, size);
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        ),
-      ).toBe(0);
+      await expectNoHorizontalScroll(page);
       await trigger.focus();
       await page.keyboard.press('Enter');
       await expect(page.locator('.mx-picker')).toBeInViewport({ ratio: 1 });
