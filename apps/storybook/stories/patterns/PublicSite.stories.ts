@@ -185,7 +185,10 @@ export const WithAccountAndLanguage: StoryObj = {
       throw new Error('A public page has one header and one footer');
     const account = canvasElement.querySelector<HTMLElement>('.mx-account');
     if (!account) throw new Error('Missing account control');
-    const name = account.querySelector('a')!;
+    const name = account.matches('a, button, summary')
+      ? account
+      : account.querySelector<HTMLElement>('a, button, summary');
+    if (!name) throw new Error('Missing account name element');
     name.textContent = 'ashkovd-a-much-longer-account-name';
     if (getComputedStyle(name).whiteSpace !== 'nowrap' || name.getClientRects().length !== 1)
       throw new Error('Account name wrapped');
