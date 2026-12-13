@@ -339,19 +339,13 @@ publicCSS.walkAtRules((rule) => {
 // whereas the browser decodes them before it resolves custom properties.
 // All public text and surface fills use measured roles. A literal override
 // (even in a media query) would otherwise silently skip the palette check.
-const foregrounds = new Set(['inherit', 'var(--mx-ink)', 'var(--mx-muted)', 'var(--mx-accent)']);
-const fills = new Set(['none', 'var(--mx-paper)', 'var(--mx-soft)', 'var(--mx-card)']);
+const inkRoles = ['ink', 'muted', 'accent', 'mark'];
+const surfaceRoles = ['paper', 'soft', 'card'];
+const cssVar = (role) => `var(--mx-${role})`;
+const foregrounds = new Set(['inherit', ...inkRoles.map(cssVar)]);
+const fills = new Set(['none', ...surfaceRoles.map(cssVar)]);
 publicCSS.walkDecls((decl) => {
   const property = decl.prop.toLowerCase();
-  // The wordmark is only measured on the header paper. No other selector
-  // may use its ink, including link hover or the selected theme.
-  if (
-    property === 'color' &&
-    decl.parent.selector === '.mx-logo span' &&
-    decl.value === 'var(--mx-mark)' &&
-    !decl.important
-  )
-    return;
   if (
     (property === 'color' && !foregrounds.has(decl.value)) ||
     (property.startsWith('background') && !fills.has(decl.value)) ||
@@ -380,7 +374,7 @@ publicCSS.walkRules((rule) => {
     declarations.set(decl.prop, decl);
   }
   const colors = {};
-  for (const role of ['ink', 'muted', 'accent', 'paper', 'card', 'soft', 'mark']) {
+  for (const role of [...inkRoles, ...surfaceRoles]) {
     const decl = declarations.get('--mx-' + role);
     if (!decl) continue;
     const hex = decl.value.trim();
@@ -409,11 +403,8 @@ publicCSS.walkRules((rule) => {
 });
 if (palettes.size !== 2) throw new Error('Expected light and dark website palettes');
 for (const [mode, colors] of palettes) {
-  if (!colors.mark || !colors.paper) throw new Error('Missing website wordmark color');
-  add(`website ${mode} mark on paper`, colors.mark, colors.paper);
-
-  for (const fg of ['ink', 'muted', 'accent']) {
-    for (const bg of ['paper', 'card', 'soft']) {
+  for (const fg of inkRoles) {
+    for (const bg of surfaceRoles) {
       if (!colors[fg] || !colors[bg]) throw new Error('Missing website color');
       add(`website ${mode} ${fg} on ${bg}`, colors[fg], colors[bg]);
     }

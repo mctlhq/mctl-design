@@ -32,7 +32,7 @@
   --mx-soft: #25292e;
   --mx-line: #35393e;
   --mx-accent: #ff9171;
-  --mx-mark: #e25a3c;
+  --mx-mark: #ed6547;
 }
 .mx-site body,
 .mx-site .mx-page {
@@ -180,6 +180,7 @@
   width: min(16rem, 90vw);
   margin: 0;
   padding: 6px;
+  max-height: calc(100vh - var(--mx-height) - 12px);
   max-height: calc(100dvh - var(--mx-height) - 12px);
   overflow: auto;
   border-radius: 16px;
@@ -333,7 +334,12 @@
     display: block;
     z-index: 2;
   }
+}
+@media (max-height: 240px) {
   .mx-head .mx-picker {
-    max-height: 75vh;
+    top: 4px;
+    max-height: calc(100vh - 8px);
+    max-height: calc(100dvh - 8px);
+    overscroll-behavior: contain;
   }
 }

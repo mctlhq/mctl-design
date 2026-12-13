@@ -51,7 +51,7 @@ for (const theme of ['light', 'dark']) {
 }
 
 test('the fragment directory opens and closes without native popovers', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 700 });
+  await page.setViewportSize({ width: 320, height: 120 });
   // Simulate older CSS support and the inert popover attribute.
   await page.route('https://example.test/', (route) =>
     route.fulfill({
@@ -70,7 +70,7 @@ test('the fragment directory opens and closes without native popovers', async ({
   const picker = page.locator('.mx-picker');
   await expect(picker).toBeHidden();
   await page.getByRole('link', { name: 'Menu', exact: true }).click();
-  await expect(picker).toBeVisible();
+  await expect(picker).toBeInViewport({ ratio: 1 });
   await page.getByRole('link', { name: 'Close menu' }).click();
   await expect(picker).toBeHidden();
 });
