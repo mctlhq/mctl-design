@@ -195,7 +195,7 @@
   inset: auto;
   inset-block-start: min(var(--mx-height), 35vh);
   /* Keep the panel beside its native invoker, even with multiple lines
-     or a partially scrolled header. Older engines use the far half. */
+     or a partially scrolled header. */
   inset-inline-start: 52%;
   width: min(16rem, 34vw);
   margin: 0;
@@ -365,12 +365,15 @@
 }
 
 /* Older hosts can still have the two fragment links in their markup.
-   Keep them out of the tab order. Without popovers, show the directory
+   Keep them out of the tab order. Without anchored popovers, show the directory
    in normal document flow so no keyboard target is behind a layer. */
 .mx-head .mx-fallback {
   display: none;
 }
-@supports not selector(:popover-open) {
+@supports not (
+  selector(:popover-open) and (position-try-fallbacks: --mx-before-trigger) and (left: anchor(end))
+    and (position-anchor: auto)
+) {
   .mx-bar,
   .mx-head .mx-links {
     display: flex;

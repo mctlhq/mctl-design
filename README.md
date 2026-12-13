@@ -334,7 +334,7 @@ This public website layer is deliberately independent of the dashboard tokens.
 It follows the brand palette and type scale of mctl.ai. The publicSitePalette export in
 `packages/tokens/src/public-site.ts` supplies the CSS build and token contrast tests.
 The browser tests exercise the compiled sheet, including the inline directory
-used by browsers without native popovers.
+used by browsers without native popovers or anchor positioning with a placement fallback.
 Do not replace the default Onest stack or the Mini App theme when updating
 the public sites. A different surface or text colour must pass
 `pnpm check:contrast` for both public themes and ship under a new version.

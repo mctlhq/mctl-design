@@ -115,7 +115,7 @@ test('without popovers all destinations stay in the page and the tab order', asy
      <main style="height:200px">Content</main>
      <footer class="mx-foot"><a href="/">GitHub</a></footer></body></html>`);
   // The browser ignores the popover attribute on this path.
-  await useSheet(page, sheet.replace('@supports not selector(:popover-open)', '@media all'));
+  await useSheet(page, sheet.replace('selector(:popover-open)', '(display: unsupported)'));
   await expect(page.locator('.mx-head')).toHaveCSS('position', 'relative');
   const stops = ['Telegram', 'Alice', 'Job Feed', 'Academy', 'Docs', 'Theme', 'GitHub'];
   for (const label of stops) {
@@ -256,4 +256,27 @@ test('the directory opens on the side with enough room for a late Apps button', 
     await trigger.click({ trial: true, timeout: 2000 });
     await page.keyboard.press('Escape');
   }
+});
+
+test('popovers without flip support use inline links after a long desktop label', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 120 });
+  await page.setContent(`<!doctype html><html class="mx-site" style="font-size:32px"><body>
+    <header class="mx-head"><div class="mx-bar"><nav class="mx-links">
+      <a href="#start" style="width:600px">Documentation</a>
+      <button class="mx-wide" popovertarget="apps">Apps</button>
+      <div id="apps" class="mx-picker" popover>
+        <a href="#tg">Telegram</a><a href="#alice">Alice</a><a href="#gm">Job Feed</a><a href="#ac">Academy</a>
+      </div>
+    </nav></div></header><main><a href="#next">Next</a></main></body></html>`);
+  await useSheet(page, sheet.replaceAll('position-try-fallbacks:', 'unsupported-property:'));
+  await expect(page.locator('.mx-wide')).toBeHidden();
+  for (const link of await page.getByRole('link').all()) {
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+    await link.click({ trial: true, timeout: 2000 });
+  }
+  await expect(page.getByRole('link')).toHaveCount(6);
+  await expectNoHorizontalScroll(page);
 });
