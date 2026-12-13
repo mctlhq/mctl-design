@@ -1,0 +1,59 @@
+import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import { ref } from 'vue';
+import '@mctlhq/css/ecosystem.css';
+
+export default {
+  title: 'Patterns/Public Site',
+  parameters: { layout: 'fullscreen' },
+} satisfies Meta;
+
+export const Ecosystem: StoryObj = {
+  render: () => ({
+    setup() {
+      return { theme: ref(document.documentElement.dataset.theme ?? 'light') };
+    },
+    template: `
+    <div class="mx-site" :data-theme="theme">
+      <div class="mx-page" style="min-height:100vh;display:flex;flex-direction:column">
+      <header class="mx-head">
+  <div class="mx-bar">
+    <a class="mx-logo" href="https://mctl.ai/" aria-label="MCTL home"><span>M</span>CTL</a>
+    <nav class="mx-links" aria-label="MCTL">
+      <button type="button" popovertarget="mx-apps" class="mx-wide">Apps <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button type="button" popovertarget="mx-apps" class="mx-menu" aria-label="MCTL menu"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
+      <div id="mx-apps" class="mx-picker" popover="auto">
+        <a href="https://tg.mctl.ai/">Telegram</a>
+<a href="https://alice.mctl.ai/en/">Alice</a>
+<a href="https://gm.mctl.ai/">Job Feed</a>
+<a href="https://academy.mctl.ai/">Academy</a>
+<div class="mx-more"><a href="https://mctl.ai/platform/">Platform</a> <a href="https://mctl.ai/approach/">Approach</a> <a href="https://docs.mctl.ai/">Docs</a></div>
+      </div>
+      <a href="https://mctl.ai/platform/">Platform</a> <a href="https://mctl.ai/approach/">Approach</a> <a href="https://docs.mctl.ai/">Docs</a>
+    </nav>
+    <div class="mx-tools">
+      <div class="mx-switch" role="group" aria-label="Theme">
+        <button type="button" data-mx-theme="light" :aria-pressed="theme === 'light'" @click="theme = 'light'" aria-label="Light theme"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+<button type="button" data-mx-theme="dark" :aria-pressed="theme === 'dark'" @click="theme = 'dark'" aria-label="Dark theme"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg></button>
+</div>
+    </div>
+  </div>
+</header>
+      <main style="width:var(--mx-width);margin:auto;padding:3rem 0">
+        <p style="color:var(--mx-accent);font-weight:600">MCTL Design System</p>
+        <h1 style="font-size:clamp(2rem,6vw,4rem);letter-spacing:-.04em;line-height:1.1;margin:1rem 0;color:var(--mx-ink)">Public websites</h1>
+        <p style="max-width:52ch;color:var(--mx-muted)">Use Syne for headings and body text, Onest for Cyrillic, and Syne at weight 720 for the wordmark. Try both themes or open the app menu.</p>
+      </main>
+      <footer class="mx-foot">
+  <small>© 2026 MCTL</small>
+  <nav aria-label="MCTL footer">
+    <a href="https://docs.mctl.ai/">Docs</a>
+    <a href="https://github.com/mctlhq">GitHub</a>
+    <a href="https://mctl.ai/contact/">Contact</a>
+    <a href="https://mctl.ai/privacy/">Privacy</a>
+  </nav>
+</footer>
+      </div>
+    </div>
+   `,
+  }),
+};

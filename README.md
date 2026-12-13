@@ -317,6 +317,17 @@ and `-soft` variants are the colour padded with whitespace, so trim before
 comparing. See **Foundations/Public Sites** and **Foundations/Typography** in
 Storybook for both themes and the complete scale.
 
+## Public websites
+
+Use the **Patterns / Public Site** story as the markup reference. Import
+`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.22.0/ecosystem.css`.
+For same-origin deployments, vendor that file, `syne-latin-wght-normal.woff2`
+and `syne-OFL.txt` together from the same version. Provide Onest for Cyrillic.
+Add `mx-site` to the document root and resolve the saved light or dark theme
+on that element before paint. The host owns theme persistence, localized
+links, and any secondary product navigation. Use native auto popovers for
+the app directory and keep product controls out of the global bar.
+
 ## License
 
 Apache-2.0 — see [LICENSE](./LICENSE).

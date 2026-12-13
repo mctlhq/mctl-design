@@ -32,13 +32,15 @@ writeFileSync(join(dist, 'theme.css'), themeCss);
 // telegram.css is here too even though nothing copies it to the CDN: it is a
 // public export and mctl-telegram vendors it by hand, so it is the sheet where
 // "taken from which version" is asked soonest.
-for (const name of ['global.css', 'prose.css', 'site.css', 'telegram.css']) {
+for (const name of ['global.css', 'prose.css', 'site.css', 'ecosystem.css', 'telegram.css']) {
   writeFileSync(
     join(dist, name),
     `/* @mctlhq/css ${version} — ${name}. */\n${readFileSync(join(src, name), 'utf8')}`,
   );
 }
 
+const publicKit = ['ecosystem.css', 'syne-latin-wght-normal.woff2', 'syne-OFL.txt'];
+for (const name of publicKit.slice(1)) copyFileSync(join(src, name), join(dist, name));
 writeFileSync(join(dist, 'tailwind.css'), tailwindV4Css(tokens, version));
 
 console.log('css: wrote theme.css, global.css, prose.css, site.css, telegram.css, tailwind.css');
@@ -75,6 +77,7 @@ if (existsSync(storybookPublic)) {
   // floating is pinned in name only — the reader believes they are covered.
   const versioned = join(storybookPublic, version);
   mkdirSync(versioned, { recursive: true });
+  for (const name of publicKit) copyFileSync(join(dist, name), join(versioned, name));
   copyFileSync(join(dist, 'theme.css'), join(versioned, 'mctl.css'));
   copyFileSync(join(dist, 'global.css'), join(versioned, 'global.css'));
   copyFileSync(join(dist, 'prose.css'), join(versioned, 'prose.css'));
