@@ -13,6 +13,11 @@
   --mx-height: 4.875rem;
   color-scheme: light;
   scrollbar-gutter: stable;
+  --mx-offset: calc(var(--mx-height) + 1px + 0.75rem);
+  scroll-padding-block-start: var(--mx-offset);
+}
+.mx-site:not(html) :where([id]) {
+  scroll-margin-block-start: var(--mx-offset);
 }
 .mx-site[data-theme='dark'],
 .mx-site.dark:not([data-theme]),
@@ -338,12 +343,18 @@
     overflow-wrap: anywhere;
   }
 }
-@media (max-height: 240px) {
+/* Keep page targets reachable at high zoom and in landscape windows. */
+@media (max-height: 24em) {
+  .mx-site {
+    --mx-offset: 0px;
+  }
+  .mx-head {
+    position: relative;
+  }
   .mx-head .mx-picker {
-    top: calc(var(--mx-height) + 1px);
-    max-height: calc(100vh - var(--mx-height) - 2px);
-    max-height: calc(100dvh - var(--mx-height) - 2px);
-    padding-block: 0;
+    top: 4px;
+    max-height: calc(100vh - 8px);
+    max-height: calc(100dvh - 8px);
     overscroll-behavior: contain;
   }
 }

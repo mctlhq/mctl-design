@@ -144,3 +144,31 @@ test('tabbing out of the app directory uncovers the next page link', async ({ pa
   await expect(trigger).toBeFocused();
   await expect(menu).toBeHidden();
 });
+
+test('sticky navigation leaves fragment headings visible and the directory fits at 200% text size', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 800 });
+  await page.setContent(`<!doctype html><html class="mx-site"><body style="margin:0">
+    <header class="mx-head"><div class="mx-bar">
+      <button popovertarget="apps" class="mx-menu">M</button>
+      <div popover id="apps" class="mx-picker"><a href="#details">App</a><a href="#more">More</a></div>
+    </div></header>
+    <main><a href="#details">Details</a><div style="height:150vh"></div>
+    <h2 id="details">Heading</h2><div id="more" style="height:150vh"></div></main></body></html>`);
+  await page.addStyleTag({ content: sheet });
+  await page.locator('#details').evaluate((el) => el.scrollIntoView());
+  const header = await page.locator('.mx-head').boundingBox();
+  expect((await page.locator('#details').boundingBox())!.y).toBeGreaterThan(header!.height);
+  for (const height of [120, 250, 400]) {
+    await page.setViewportSize({ width: 640, height });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '32px';
+      window.scrollTo(0, 0);
+    });
+    await page.locator('.mx-menu').click();
+    await expect(page.locator('.mx-picker')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('link', { name: 'App', exact: true })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+  }
+});
