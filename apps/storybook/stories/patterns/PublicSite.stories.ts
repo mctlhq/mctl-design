@@ -50,10 +50,19 @@ export const Ecosystem: StoryObj = {
     trigger.click();
     if (
       !menu.matches(':popover-open') ||
+      menu.querySelector<HTMLElement>('.mx-fallback')?.offsetWidth ||
       menu.querySelectorAll(':scope > a:not(.mx-fallback)').length !== 4
     )
       throw new Error('Missing app directory');
-    menu.hidePopover();
+    const link = menu.querySelector<HTMLElement>(':scope > a:not(.mx-fallback)')!;
+    const label = link.textContent;
+    try {
+      link.textContent = 'LongDestination'.repeat(8);
+      if (menu.scrollWidth > menu.clientWidth) throw new Error('App directory label clipped');
+    } finally {
+      link.textContent = label;
+      menu.hidePopover();
+    }
     if (menu.matches(':popover-open')) throw new Error('App directory did not close');
   },
   render: () => ({

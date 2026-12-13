@@ -328,6 +328,13 @@ for (const theme of ['light', 'dark']) {
 const website = readFileSync(new URL('../packages/css/src/ecosystem.css', import.meta.url), 'utf8');
 const palettes = new Map();
 const publicCSS = postcss.parse(website);
+// This check is for the two inherited token sets in the standalone sheet.
+// Imports and @property registration could change the cascade or inheritance
+// without an override declaration. Fail closed if that contract changes.
+publicCSS.walkAtRules((rule) => {
+  if (!['font-face', 'media', 'supports'].includes(rule.name))
+    throw new Error('Unsupported public palette at-rule: @' + rule.name);
+});
 // Keep palette identifiers literal. PostCSS preserves escapes in the AST,
 // whereas the browser decodes them before it resolves custom properties.
 publicCSS.walkDecls((decl) => {
@@ -352,7 +359,7 @@ publicCSS.walkRules((rule) => {
   }
   if (!Object.keys(colors).length) return;
   const mode = declarations.get('color-scheme')?.value;
-  if (!['light', 'dark'].includes(mode) || palettes.has(mode))
+  if (rule.parent !== publicCSS || !['light', 'dark'].includes(mode) || palettes.has(mode))
     throw new Error('Unexpected website palette override');
   palettes.set(mode, colors);
 });
