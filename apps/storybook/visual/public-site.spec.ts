@@ -199,20 +199,30 @@ test('wrapped navigation cannot hide fragments or cover either trigger', async (
       [961, 120, 64],
       [320, 120, 16],
       [640, 120, 32],
+      [640, 250, 16],
       [640, 250, 32],
+      [480, 250, 32],
       [640, 400, 32],
       [320, 800, 64],
       [320, 120, 64],
     ]) {
       await page.setViewportSize({ width, height });
-      await page.evaluate((size) => {
-        document.documentElement.style.fontSize = size + 'px';
-        window.scrollTo(0, 0);
-      }, size);
+      await page.evaluate(
+        ({ width, size }) => {
+          document.body.style.marginInline =
+            width === 640 ? '80px' : width === 480 ? '110px' : '0px';
+          document.documentElement.style.fontSize = size + 'px';
+          window.scrollTo(0, 0);
+        },
+        { width, size },
+      );
       await expectNoHorizontalScroll(page);
       await trigger.focus();
       await page.keyboard.press('Enter');
       await expect(page.locator('.mx-picker')).toBeInViewport({ ratio: 1 });
+      const panel = (await page.locator('.mx-picker').boundingBox())!;
+      const button = (await trigger.boundingBox())!;
+      expect(panel.x + panel.width <= button.x || button.x + button.width <= panel.x).toBe(true);
       await trigger.click({ trial: true, timeout: 2000 });
       await page.keyboard.press('Tab');
       const first = page.getByRole('link', { name: 'App', exact: true });

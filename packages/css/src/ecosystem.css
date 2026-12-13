@@ -181,7 +181,9 @@
   inset-block-start: min(var(--mx-height), 35vh);
   /* Keep the panel beside its native invoker, even with multiple lines
      or a partially scrolled header. */
-  inset-inline-start: 52%;
+  position-anchor: auto;
+  inset-inline-start: calc(anchor(end, 0px) + 8px);
+  position-try-fallbacks: --mx-before-trigger, --mx-compact-after, --mx-compact-before;
   width: min(16rem, 34vw);
   margin: 0;
   padding: 6px;
@@ -255,14 +257,19 @@
   inset-inline-start: auto;
   inset-inline-end: calc(anchor(start) + 8px);
 }
+/* A mobile bar nested in a narrow host can put Menu near the middle
+   of the viewport. Prefer the full directory on either side first. */
+@position-try --mx-compact-after {
+  width: min(34vw, 16rem);
+  inset-inline-start: calc(anchor(end) + 8px);
+  inset-inline-end: auto;
+}
+@position-try --mx-compact-before {
+  width: min(34vw, 16rem);
+  inset-inline-start: auto;
+  inset-inline-end: calc(anchor(start) + 8px);
+}
 @media (min-width: 961px) {
-  @supports (position-try-fallbacks: --mx-before-trigger) and (left: anchor(end)) {
-    .mx-head .mx-picker {
-      position-anchor: auto;
-      inset-inline-start: calc(anchor(end, 52%) + 8px);
-      position-try-fallbacks: --mx-before-trigger;
-    }
-  }
   .mx-head .mx-logo {
     font-size: min(1.5rem, 3.5vw, 44px);
   }
@@ -299,9 +306,7 @@
     width: 44px;
   }
   .mx-head .mx-picker {
-    inset-inline-start: auto;
-    inset-inline-end: calc(5% + 48px);
-    width: min(16rem, calc(90vw - 48px));
+    width: min(16rem, calc(90vw - 64px));
   }
   .mx-tools {
     gap: 0.5rem;
