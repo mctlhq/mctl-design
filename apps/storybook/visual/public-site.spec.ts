@@ -319,3 +319,31 @@ test('an open directory follows the visible trigger across breakpoints', async (
   await active.click();
   await expect(menu).toBeHidden();
 });
+
+test('the story closes an open directory and restores keyboard focus on a layout change', async ({
+  page,
+}) => {
+  await serveLocalFonts(page);
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto(
+    '/iframe.html?id=patterns-public-site--ecosystem&viewMode=story&globals=theme:light',
+  );
+  await page.waitForFunction(
+    () =>
+      (window as unknown as { __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } } })
+        .__STORYBOOK_PREVIEW__?.currentRender?.phase === 'finished',
+  );
+  const menu = page.locator('.mx-picker');
+  const button = page.locator('[popovertarget]:visible');
+  for (const width of [640, 1200]) {
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(menu.locator('a').first()).toBeFocused();
+    await page.setViewportSize({ width, height: 800 });
+    await expect(menu).toBeHidden();
+    await expect(button).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+  }
+});

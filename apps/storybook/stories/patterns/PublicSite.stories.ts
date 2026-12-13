@@ -2,6 +2,16 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref, nextTick, onMounted, onUnmounted } from 'vue';
 import '@mctlhq/css/ecosystem.css';
 
+// The native return-focus target disappears when the header switches layout.
+function closeOnLayoutChange() {
+  const menu = document.getElementById('mx-apps');
+  if (!menu?.hidePopover || !menu.matches(':popover-open')) return;
+  menu.hidePopover();
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[popovertarget="mx-apps"]');
+  Array.from(buttons)
+    .find((button) => button.getClientRects().length)
+    ?.focus();
+}
 function dismissDirectory(event: FocusEvent) {
   const menu = document.getElementById('mx-apps');
   const target = event.target;
@@ -79,8 +89,13 @@ export const Ecosystem: StoryObj = {
         theme.value = root.dataset.theme ?? 'light';
       });
       observer.observe(root, { attributeFilter: ['data-theme'] });
-      onMounted(() => document.addEventListener('focusin', dismissDirectory));
+      const layout = window.matchMedia('(max-width: 960px)');
+      onMounted(() => {
+        document.addEventListener('focusin', dismissDirectory);
+        layout.addEventListener('change', closeOnLayoutChange);
+      });
       onUnmounted(() => {
+        layout.removeEventListener('change', closeOnLayoutChange);
         document.removeEventListener('focusin', dismissDirectory);
         observer.disconnect();
       });
