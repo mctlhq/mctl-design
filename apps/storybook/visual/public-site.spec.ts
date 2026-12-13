@@ -69,9 +69,11 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(item).toHaveCSS('background-color', rgb(palette.soft));
         await expect(item).toHaveCSS('color', rgb(palette.accent));
         await page.keyboard.press('Escape');
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(
-          0,
-        );
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          ),
+        ).toBe(0);
       }
     },
   );
@@ -105,7 +107,11 @@ test('without popovers all destinations stay in the page and the tab order', asy
     await page.keyboard.press('Shift+Tab');
     await expect(page.getByText(label, { exact: true }).filter({ visible: true })).toBeFocused();
   }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
 });
 
 test('tabbing out of the app directory uncovers the next page link', async ({ page }) => {
@@ -145,12 +151,12 @@ test('tabbing out of the app directory uncovers the next page link', async ({ pa
   await expect(menu).toBeHidden();
 });
 
-test('wrapped navigation cannot hide fragments or cover the mobile trigger', async ({ page }) => {
+test('wrapped navigation cannot hide fragments or cover either trigger', async ({ page }) => {
   await page.setViewportSize({ width: 961, height: 800 });
   await page.setContent(`<!doctype html><html class="mx-site" style="font-size:32px"><body style="margin:0">
     <header class="mx-head"><div class="mx-bar">
       <a class="mx-logo" href="/">MCTL</a>
-      <nav class="mx-links"><button popovertarget="apps" class="mx-wide">Apps</button>
+      <nav class="mx-links"><button popovertarget="apps" class="mx-wide">Browse all MCTL apps and services</button>
       <div popover id="apps" class="mx-picker"><a href="#details">App</a><a href="#more">More</a></div>
       <a href="#details">A<br>six<br>line<br>link<br>to<br>details</a></nav>
       <div class="mx-tools"><div class="mx-switch"><button>EN</button><button>RU</button></div>
@@ -165,12 +171,15 @@ test('wrapped navigation cannot hide fragments or cover the mobile trigger', asy
   expect((await page.locator('#details').boundingBox())!.y).toBeGreaterThanOrEqual(
     Math.max(0, header!.y + header!.height),
   );
-  const trigger = page.locator('.mx-menu');
+  const trigger = page.locator('[popovertarget]:visible');
   for (const direction of ['ltr', 'rtl']) {
     await page.evaluate((value) => {
       document.documentElement.dir = value;
     }, direction);
     for (const [width, height, size] of [
+      [1600, 800, 16],
+      [961, 800, 32],
+      [961, 120, 64],
       [320, 120, 16],
       [640, 120, 32],
       [640, 250, 32],
@@ -183,7 +192,11 @@ test('wrapped navigation cannot hide fragments or cover the mobile trigger', asy
         document.documentElement.style.fontSize = size + 'px';
         window.scrollTo(0, 0);
       }, size);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBe(0);
       await trigger.focus();
       await page.keyboard.press('Enter');
       await expect(page.locator('.mx-picker')).toBeInViewport({ ratio: 1 });
