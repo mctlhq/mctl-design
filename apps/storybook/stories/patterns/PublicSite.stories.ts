@@ -1,3 +1,6 @@
+// Product section links (Docs, course tabs, setup) sit in the page under the
+// product title. They are not a second header. The bar may add only a language
+// switch and one account control, and that name stays on one line.
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref, nextTick, onMounted, onUnmounted } from 'vue';
 import '@mctlhq/css/ecosystem.css';
@@ -168,6 +171,72 @@ export const Ecosystem: StoryObj = {
     <a href="https://mctl.ai/privacy/">Privacy</a>
   </nav>
 </footer>
+      </div>
+    </div>
+   `,
+  }),
+};
+
+export const WithAccountAndLanguage: StoryObj = {
+  play: async ({ canvasElement }) => {
+    const headers = canvasElement.querySelectorAll('header');
+    const footers = canvasElement.querySelectorAll('footer');
+    if (headers.length !== 1 || footers.length !== 1)
+      throw new Error('A public page has one header and one footer');
+    const account = canvasElement.querySelector<HTMLElement>('.mx-account');
+    if (!account) throw new Error('Missing account control');
+    const name = account.querySelector('a')!;
+    name.textContent = 'ashkovd-a-much-longer-account-name';
+    if (getComputedStyle(name).whiteSpace !== 'nowrap' || name.getClientRects().length !== 1)
+      throw new Error('Account name wrapped');
+    const bar = canvasElement.querySelector('.mx-bar')!;
+    if (bar.querySelectorAll(':scope > header, :scope > .mctl-site-header').length)
+      throw new Error('Product links must not be a second bar');
+  },
+  render: () => ({
+    setup() {
+      return { theme: 'light' };
+    },
+    template: `
+    <div class="mx-site" data-theme="light">
+      <div class="mx-page" style="min-height:100vh;display:flex;flex-direction:column">
+      <header class="mx-head">
+        <div class="mx-bar">
+          <a class="mx-logo" href="https://mctl.ai/" aria-label="MCTL home"><span>M</span>CTL</a>
+          <nav class="mx-links" aria-label="MCTL">
+            <a href="https://mctl.ai/platform/">Platform</a>
+            <a href="https://mctl.ai/approach/">Approach</a>
+            <a href="https://docs.mctl.ai/">Docs</a>
+          </nav>
+          <div class="mx-tools">
+            <div class="mx-switch" role="group" aria-label="Language">
+              <button type="button" aria-pressed="true">EN</button>
+              <button type="button" aria-pressed="false">RU</button>
+            </div>
+            <a class="mx-account" href="/account">ashkovd</a>
+            <div class="mx-switch" role="group" aria-label="Theme">
+              <button type="button" data-mx-theme="light" aria-pressed="true" aria-label="Light theme">Light</button>
+              <button type="button" data-mx-theme="dark" aria-pressed="false" aria-label="Dark theme">Dark</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main style="width:var(--mx-width);margin:auto;padding:2rem 0">
+        <h1 style="color:var(--mx-ink)">Telegram</h1>
+        <nav aria-label="Telegram">
+          <a href="/docs">Docs</a>
+          <a href="/platforms">Platforms</a>
+        </nav>
+      </main>
+      <footer class="mx-foot">
+        <small>© 2026 MCTL</small>
+        <nav aria-label="MCTL footer">
+          <a href="https://docs.mctl.ai/">Docs</a>
+          <a href="https://github.com/mctlhq">GitHub</a>
+          <a href="https://mctl.ai/contact/">Contact</a>
+          <a href="https://mctl.ai/privacy/">Privacy</a>
+        </nav>
+      </footer>
       </div>
     </div>
    `,
