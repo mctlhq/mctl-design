@@ -22,11 +22,12 @@
 import { readFileSync } from 'node:fs';
 
 let tokens;
+let publicSitePalette;
 let telegramPalette;
 let telegramTextMix;
 let telegramButtonMix;
 try {
-  ({ tokens, telegramPalette, telegramTextMix, telegramButtonMix } =
+  ({ tokens, publicSitePalette, telegramPalette, telegramTextMix, telegramButtonMix } =
     await import('../packages/tokens/dist/index.js'));
 } catch (error) {
   if (error?.code !== 'ERR_MODULE_NOT_FOUND') throw error;
@@ -319,6 +320,18 @@ for (const theme of ['light', 'dark']) {
       `check-contrast: telegram.css has drifted from @mctlhq/tokens:\n  ${drift.join('\n  ')}`,
     );
     process.exit(1);
+  }
+}
+
+// Token-level contrast. build-css emits the same values into ecosystem.css.
+// The standalone browser suite checks the rendered page and app picker.
+for (const theme of ['light', 'dark']) {
+  const colors = publicSitePalette[theme];
+  for (const ink of ['ink', 'muted', 'accent', 'mark']) {
+    for (const surface of ['paper', 'card', 'soft']) {
+      if (!colors[ink] || !colors[surface]) throw new Error('Missing public site color');
+      add(`website ${theme} ${ink} on ${surface}`, colors[ink], colors[surface]);
+    }
   }
 }
 

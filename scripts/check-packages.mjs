@@ -2,9 +2,9 @@
 // Lints each published package as a consumer would install it: publint
 // checks the packed manifest (exports, files, types paths), and
 // arethetypeswrong checks that every JS entry point resolves to its types.
-// The package list and the CSS subpaths attw skips both come from disk, so
+// The package list and the static asset subpaths attw skips both come from disk, so
 // a new package or export is checked without editing this file. attw
-// resolves JSON subpaths itself; a CSS subpath has nothing to resolve to.
+// resolves JSON subpaths itself; a static asset has nothing to resolve to.
 // Reads dist/, so it runs after the build.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -21,10 +21,10 @@ for (const dir of ['packages', 'apps']) {
     if (!existsSync(pkgPath)) continue;
     const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
     if (pkg.private) continue;
-    const cssEntries = Object.keys(pkg.exports ?? {})
-      .filter((key) => key.endsWith('.css'))
+    const assetEntries = Object.keys(pkg.exports ?? {})
+      .filter((key) => /\.(css|woff2|txt)$/.test(key))
       .map((key) => key.replace(/^\.\//, ''));
-    packages.push({ name: pkg.name, cwd: join(base, entry), cssEntries });
+    packages.push({ name: pkg.name, cwd: join(base, entry), assetEntries });
   }
 }
 
@@ -46,9 +46,9 @@ if (packages.length === 0) {
   console.error('check:packages: no published package found');
   process.exit(1);
 }
-for (const { name, cwd, cssEntries } of packages) {
+for (const { name, cwd, assetEntries } of packages) {
   run(['publint', '--strict', '.'], name, cwd);
-  const exclude = cssEntries.length > 0 ? ['--exclude-entrypoints', ...cssEntries] : [];
+  const exclude = assetEntries.length > 0 ? ['--exclude-entrypoints', ...assetEntries] : [];
   run(['attw', '--pack', '.', '--profile', 'esm-only', ...exclude], name, cwd);
 }
 

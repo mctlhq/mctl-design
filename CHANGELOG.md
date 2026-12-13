@@ -9,6 +9,10 @@ packages are published to GitHub Packages when the version is tagged.
 goes from 0.5.0 straight to 0.8.0. Their changes are listed under their own
 headings below and are all included in 0.8.0.
 
+## 0.22.0 — 2026-12-13
+
+Opt-in public site styles, the Syne variable font and a working Storybook header and footer example. Existing site and dashboard defaults are unchanged.
+
 ## 0.21.0 — 2026-11-14
 
 Card, button and select primitives for course catalogues (the academy's

@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, copyFileSync, existsSync, mkdirSync } from
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { tokens } from '@mctlhq/tokens';
+import { tokens, publicSitePalette } from '@mctlhq/tokens';
 import { tailwindV4Css } from './tailwind-v4.mjs';
 
 const pkgRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -32,16 +32,29 @@ writeFileSync(join(dist, 'theme.css'), themeCss);
 // telegram.css is here too even though nothing copies it to the CDN: it is a
 // public export and mctl-telegram vendors it by hand, so it is the sheet where
 // "taken from which version" is asked soonest.
-for (const name of ['global.css', 'prose.css', 'site.css', 'telegram.css']) {
-  writeFileSync(
-    join(dist, name),
-    `/* @mctlhq/css ${version} — ${name}. */\n${readFileSync(join(src, name), 'utf8')}`,
-  );
+for (const name of ['global.css', 'prose.css', 'site.css', 'ecosystem.css', 'telegram.css']) {
+  let body = readFileSync(join(src, name), 'utf8');
+  if (name === 'ecosystem.css') {
+    for (const [theme, colors] of Object.entries(publicSitePalette)) {
+      const marker = `/* @public-${theme} */`;
+      if (body.split(marker).length !== 2) throw new Error('Expected one ' + marker);
+      const rules = Object.entries(colors).map(([role, value]) => {
+        if (!/^#[a-f0-9]{6}$/i.test(value)) throw new Error('Invalid public color: ' + role);
+        return `--mx-${role}: ${value};`;
+      });
+      body = body.replace(marker, rules.join('\n  '));
+    }
+  }
+  writeFileSync(join(dist, name), `/* @mctlhq/css ${version} — ${name}. */\n${body}`);
 }
 
+const publicKit = ['ecosystem.css', 'syne-latin-wght-normal.woff2', 'syne-OFL.txt'];
+for (const name of publicKit.slice(1)) copyFileSync(join(src, name), join(dist, name));
 writeFileSync(join(dist, 'tailwind.css'), tailwindV4Css(tokens, version));
 
-console.log('css: wrote theme.css, global.css, prose.css, site.css, telegram.css, tailwind.css');
+console.log(
+  `css: wrote theme.css, global.css, prose.css, site.css, telegram.css, tailwind.css, ${publicKit.join(', ')}`,
+);
 
 // Copy mctl.css bundle into the Storybook public dir so it's served at
 // https://ui.mctl.ai/mctl.css for CDN consumers (e.g. mctl-telegram).
@@ -75,6 +88,7 @@ if (existsSync(storybookPublic)) {
   // floating is pinned in name only — the reader believes they are covered.
   const versioned = join(storybookPublic, version);
   mkdirSync(versioned, { recursive: true });
+  for (const name of publicKit) copyFileSync(join(dist, name), join(versioned, name));
   copyFileSync(join(dist, 'theme.css'), join(versioned, 'mctl.css'));
   copyFileSync(join(dist, 'global.css'), join(versioned, 'global.css'));
   copyFileSync(join(dist, 'prose.css'), join(versioned, 'prose.css'));
@@ -82,6 +96,6 @@ if (existsSync(storybookPublic)) {
   // section, footer). Older version directories simply do not have it.
   copyFileSync(join(dist, 'site.css'), join(versioned, 'site.css'));
   console.log(
-    `css: copied mctl.css, global.css, prose.css, site.css to storybook/public/${version}/`,
+    `css: copied mctl.css, global.css, prose.css, site.css, ${publicKit.join(', ')} to storybook/public/${version}/`,
   );
 }

@@ -317,6 +317,31 @@ and `-soft` variants are the colour padded with whitespace, so trim before
 comparing. See **Foundations/Public Sites** and **Foundations/Typography** in
 Storybook for both themes and the complete scale.
 
+## Public websites
+
+Use the **Patterns / Public Site** story as the markup reference. Import
+`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.22.0/ecosystem.css`.
+For same-origin deployments, vendor that file, `syne-latin-wght-normal.woff2`
+and `syne-OFL.txt` together from the same version. Provide Onest for Cyrillic.
+Add `mx-site` to the document root and resolve the saved light or dark theme
+on that element before paint. The host owns theme persistence, localized
+links, and any secondary product navigation. Use native auto popovers for
+the app directory and keep product controls out of the global bar.
+Follow the story's focus handlers. Close the picker on focus exit. When
+the 960px media query changes, dismiss the open directory and transfer
+keyboard focus to its visible button. Handle focusout from a control hidden
+by the breakpoint even when the directory was closed. Native light dismissal
+covers Escape and pointer clicks.
+
+This public website layer is deliberately independent of the dashboard tokens.
+It follows the brand palette and type scale of mctl.ai. The publicSitePalette export in
+`packages/tokens/src/public-site.ts` supplies the CSS build and token contrast tests.
+The browser tests exercise the compiled sheet, including the inline directory
+used by browsers without native popovers or anchor positioning with a placement fallback.
+Do not replace the default Onest stack or the Mini App theme when updating
+the public sites. A different surface or text colour must pass
+`pnpm check:contrast` for both public themes and ship under a new version.
+
 ## License
 
 Apache-2.0 — see [LICENSE](./LICENSE).

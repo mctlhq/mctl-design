@@ -1,0 +1,381 @@
+import { serveLocalFonts } from './fonts';
+import { publicSitePalette } from '@mctlhq/tokens';
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const syne = readFileSync(
+  new URL('../../../packages/css/dist/syne-latin-wght-normal.woff2', import.meta.url),
+);
+const sheet = readFileSync(
+  new URL('../../../packages/css/dist/ecosystem.css', import.meta.url),
+  'utf8',
+).replace('./syne-latin-wght-normal.woff2', 'data:font/woff2;base64,' + syne.toString('base64'));
+
+async function useSheet(page: Page, content = sheet) {
+  await page.addStyleTag({ content });
+  expect(
+    await page.evaluate(async () => (await document.fonts.load('720 24px Syne')).length),
+  ).toBeGreaterThan(0);
+}
+
+// A reserved scrollbar gutter can make the root scrollWidth smaller
+// than its clientWidth on Linux. Test the actual scroll range in both
+// directions, including negative scrollLeft on RTL pages.
+async function expectNoHorizontalScroll(page: Page) {
+  const range = await page.evaluate(() => {
+    const root = document.scrollingElement!;
+    const original = root.scrollLeft;
+    root.scrollLeft = root.scrollWidth;
+    const right = root.scrollLeft;
+    root.scrollLeft = -root.scrollWidth;
+    const left = root.scrollLeft;
+    root.scrollLeft = original;
+    return right - left;
+  });
+  expect(range).toBe(0);
+}
+
+function rgb(hex: string) {
+  return 'rgb(' + [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ') + ')';
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(
+    'public document uses the selected palette and keeps its controls visible in ' + theme,
+    async ({ page }) => {
+      // A standalone consuming page, including a stale class from a host framework.
+      await page.setContent(`<!doctype html><html class="mx-site dark" data-theme="${theme}">
+      <body><header class="mx-head"><div class="mx-bar">
+        <a class="mx-logo" href="/">MCTL</a>
+        <nav class="mx-links">
+          <button class="mx-wide" popovertarget="directory">Apps</button>
+          <div class="mx-picker" id="directory" popover><a href="/">Alice</a></div>
+          <a href="/">${'Destination'.repeat(16)}</a><a href="/">Docs</a>
+        </nav>
+        <div class="mx-tools"><div class="mx-switch">
+          <button aria-pressed="true">A</button><button aria-pressed="false">B</button>
+        </div></div>
+        <button popovertarget="directory" class="mx-menu">M</button>
+      </div></header><main>Example</main>
+      <footer class="mx-foot"><small>© MCTL</small><nav>
+        <a href="/">Docs</a><a href="/privacy">${'Destination'.repeat(16)}</a>
+      </nav></footer></body></html>`);
+      await useSheet(page);
+      await expect(page.locator('.mx-head')).toHaveCSS('box-shadow', 'none');
+      for (const width of [320, 961, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
+        await expect(page.locator('.mx-tools')).toBeInViewport({ ratio: 1 });
+        const palette = publicSitePalette[theme];
+        const body = page.locator('body');
+        const header = page.locator('.mx-head');
+        for (const region of [body, header]) {
+          await expect(region).toHaveCSS('background-color', rgb(palette.paper));
+          await expect(region).toHaveCSS('color', rgb(palette.ink));
+          await expect(region).toHaveCSS('border-image-source', 'none');
+        }
+        const toggle = page.locator('.mx-switch [aria-pressed=true]');
+        await expect(toggle).toHaveCSS('background-color', rgb(palette.card));
+        await expect(toggle).toHaveCSS('color', rgb(palette.ink));
+        await page.locator('[popovertarget]:visible').click();
+        const menu = page.locator('.mx-picker');
+        await expect(menu).toBeVisible();
+        await expect(menu).toHaveCSS('border-image-source', 'none');
+        await expect(menu).not.toHaveCSS('box-shadow', /inset/);
+        await expect(menu).toHaveCSS('background-color', rgb(palette.card));
+        await expect(menu).toHaveCSS('color', rgb(palette.ink));
+        const item = menu.locator('a');
+        await page.mouse.move(0, 0);
+        await expect(item).toHaveCSS('color', rgb(palette.ink));
+        await expect(item).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(item).toHaveCSS('border-image-source', 'none');
+        await expect(item).toHaveCSS('box-shadow', 'none');
+        await item.focus();
+        await expect(item).toHaveCSS('color', rgb(palette.ink));
+        await item.hover();
+        await expect(item).toHaveCSS('background-color', rgb(palette.soft));
+        await expect(item).toHaveCSS('color', rgb(palette.accent));
+        await page.keyboard.press('Escape');
+        await expectNoHorizontalScroll(page);
+      }
+    },
+  );
+}
+
+test('without popovers all destinations stay in the page and the tab order', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 120 });
+  await page.setContent(`<!doctype html><html class="mx-site"><body><header class="mx-head">
+     <div class="mx-bar"><nav class="mx-links">
+     <button class="mx-wide" popovertarget="mx-apps">Apps</button>
+     <a class="mx-fallback" href="#mx-apps">Menu</a>
+     <div id="mx-apps" class="mx-picker"><a class="mx-fallback" href="#mx-bar">Close menu</a>
+     <a href="/">Telegram</a><a href="/">Alice</a><a href="/">Job Feed</a><a href="/">Academy</a>
+     <div class="mx-more"><a href="/">Docs</a></div></div><a href="/">Docs</a></nav>
+     <div class="mx-tools"><button>Theme</button></div></div></header>
+     <main style="height:200px">Content</main>
+     <footer class="mx-foot"><a href="/">GitHub</a></footer></body></html>`);
+  // The browser ignores the popover attribute on this path.
+  await useSheet(page, sheet.replace('selector(:popover-open)', '(display: unsupported)'));
+  await expect(page.locator('.mx-head')).toHaveCSS('position', 'relative');
+  const stops = ['Telegram', 'Alice', 'Job Feed', 'Academy', 'Docs', 'Theme', 'GitHub'];
+  for (const label of stops) {
+    await page.keyboard.press('Tab');
+    const item = page.getByText(label, { exact: true }).filter({ visible: true });
+    await expect(item).toBeFocused();
+    await item.click({ trial: true, timeout: 2500 });
+  }
+  for (const label of stops.slice(0, -1).reverse()) {
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByText(label, { exact: true }).filter({ visible: true })).toBeFocused();
+  }
+  await expectNoHorizontalScroll(page);
+});
+
+test('tabbing out of the app directory uncovers the next page link', async ({ page }) => {
+  await serveLocalFonts(page);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(
+    '/iframe.html?id=patterns-public-site--ecosystem&viewMode=story&globals=theme:light',
+  );
+  await page.waitForFunction(
+    () =>
+      (window as unknown as { __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } } })
+        .__STORYBOOK_PREVIEW__?.currentRender?.phase === 'finished',
+  );
+  await page.locator('main').evaluate((main) => {
+    const link = document.createElement('a');
+    link.href = '#content';
+    link.textContent = 'Next page';
+    link.style.cssText = 'position: fixed; top: 100px; left: 100px';
+    main.prepend(link);
+  });
+  const trigger = page.locator('.mx-menu');
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const menu = page.locator('.mx-picker');
+  await expect(menu).toBeVisible();
+  const links = menu.locator('a:visible');
+  await expect(links).toHaveCount(7);
+  for (const link of await links.all()) {
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+  }
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Next page' })).toBeFocused();
+  await expect(menu).toBeHidden();
+  await page.keyboard.press('Shift+Tab');
+  await expect(trigger).toBeFocused();
+  await expect(menu).toBeHidden();
+});
+
+test('wrapped navigation cannot hide fragments or cover either trigger', async ({ page }) => {
+  await page.setViewportSize({ width: 961, height: 800 });
+  await page.setContent(`<!doctype html><html class="mx-site" style="font-size:32px"><body style="margin:0">
+    <header class="mx-head"><div class="mx-bar">
+      <a class="mx-logo" href="/">MCTL</a>
+      <nav class="mx-links"><button popovertarget="apps" class="mx-wide">Browse all MCTL apps and services</button>
+      <div popover id="apps" class="mx-picker"><a href="#details">App</a><a href="#more">More</a></div>
+      <a href="#details">A<br>six<br>line<br>link<br>to<br>details</a></nav>
+      <div class="mx-tools"><div class="mx-switch"><button>EN</button><button>RU</button></div>
+      <div class="mx-switch"><button>A</button><button>B</button></div></div>
+      <button popovertarget="apps" class="mx-menu" aria-label="Menu"><svg width="22" height="22"></svg></button>
+    </div></header>
+    <main><div style="height:150vh"></div>
+    <h2 id="details">Heading</h2><div id="more" style="height:150vh"></div></main></body></html>`);
+  await useSheet(page);
+  await page.locator('.mx-links > a').click();
+  const header = await page.locator('.mx-head').boundingBox();
+  expect((await page.locator('#details').boundingBox())!.y).toBeGreaterThanOrEqual(
+    Math.max(0, header!.y + header!.height),
+  );
+  const trigger = page.locator('[popovertarget]:visible');
+  for (const direction of ['ltr', 'rtl']) {
+    await page.evaluate((value) => {
+      document.documentElement.dir = value;
+    }, direction);
+    for (const [width, height, size] of [
+      [1600, 800, 16],
+      [961, 800, 32],
+      [961, 120, 64],
+      [320, 120, 16],
+      [640, 120, 32],
+      [640, 250, 16],
+      [640, 250, 32],
+      [480, 250, 32],
+      [640, 400, 32],
+      [320, 800, 64],
+      [320, 120, 64],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(
+        ({ width, size }) => {
+          document.body.style.marginInline =
+            width === 640 ? '80px' : width === 480 ? '110px' : '0px';
+          document.documentElement.style.fontSize = size + 'px';
+          window.scrollTo(0, 0);
+        },
+        { width, size },
+      );
+      await expectNoHorizontalScroll(page);
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.mx-picker')).toBeInViewport({ ratio: 1 });
+      const panel = (await page.locator('.mx-picker').boundingBox())!;
+      const button = (await trigger.boundingBox())!;
+      expect(panel.x + panel.width <= button.x || button.x + button.width <= panel.x).toBe(true);
+      await trigger.click({ trial: true, timeout: 2000 });
+      await page.keyboard.press('Tab');
+      const first = page.getByRole('link', { name: 'App', exact: true });
+      await expect(first).toBeFocused();
+      await expect(first).toBeInViewport();
+      await page.keyboard.press('Shift+Tab');
+      await expect(trigger).toBeFocused();
+      await trigger.click({ trial: true, timeout: 2000 });
+      await page.keyboard.press('Escape');
+    }
+  }
+});
+
+test('the directory opens on the side with enough room for a late Apps button', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.setContent(`<!doctype html><html class="mx-site" style="font-size:32px">
+    <body style="margin:0"><header class="mx-head"><div class="mx-bar"><nav class="mx-links">
+    <a href="#docs" style="width:600px">Documentation</a>
+    <button popovertarget="apps" class="mx-wide">Apps</button>
+    <div popover id="apps" class="mx-picker"><a href="#alice">Alice</a></div>
+    </nav></div></header></body></html>`);
+  await useSheet(page);
+  const trigger = page.locator('.mx-wide');
+  for (const dir of ['ltr', 'rtl']) {
+    await page.evaluate((dir) => {
+      document.documentElement.dir = dir;
+    }, dir);
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const menu = page.locator('.mx-picker');
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    const panel = (await menu.boundingBox())!,
+      button = (await trigger.boundingBox())!;
+    if (dir === 'ltr') expect(panel.x + panel.width).toBeLessThan(button.x);
+    else expect(panel.x).toBeGreaterThan(button.x + button.width);
+    await page.keyboard.press('Tab');
+    await expect(menu.locator('a')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await trigger.click({ trial: true, timeout: 2000 });
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('popovers without flip support use inline links after a long desktop label', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 120 });
+  await page.setContent(`<!doctype html><html class="mx-site" style="font-size:32px"><body>
+    <header class="mx-head"><div class="mx-bar"><nav class="mx-links">
+      <a href="#start" style="width:600px">Documentation</a>
+      <button class="mx-wide" popovertarget="apps">Apps</button>
+      <div id="apps" class="mx-picker" popover>
+        <a href="#tg">Telegram</a><a href="#alice">Alice</a><a href="#gm">Job Feed</a><a href="#ac">Academy</a>
+      </div>
+    </nav></div></header><main><a href="#next">Next</a></main></body></html>`);
+  await useSheet(page, sheet.replaceAll('position-try-fallbacks:', 'unsupported-property:'));
+  await expect(page.locator('.mx-wide')).toBeHidden();
+  for (const link of await page.getByRole('link').all()) {
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+    await link.click({ trial: true, timeout: 2000 });
+  }
+  await expect(page.getByRole('link')).toHaveCount(6);
+  await expectNoHorizontalScroll(page);
+});
+
+test('an open directory follows the visible trigger across breakpoints', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.setContent(`<!doctype html><html class="mx-site"><body style="margin:0">
+    <header class="mx-head"><div class="mx-bar"><nav class="mx-links">
+      <button class="mx-wide" popovertarget="apps">Browse all MCTL apps and services</button>
+      <div id="apps" class="mx-picker" popover>
+        <a href="#tg">Telegram</a><a href="#alice">Alice</a><a href="#gm">Job Feed</a><a href="#ac">Academy</a>
+      </div>
+    </nav><button popovertarget="apps" class="mx-menu">M</button></div></header>
+  </body></html>`);
+  await useSheet(page);
+  const menu = page.locator('.mx-picker');
+  const active = page.locator('[popovertarget]:visible');
+  await active.click();
+  for (const width of [640, 1000, 640]) {
+    await page.locator('body').evaluate((el, width) => {
+      el.style.marginRight = width === 640 ? '400px' : '0';
+    }, width);
+    await page.setViewportSize({ width, height: 250 });
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    const panel = (await menu.boundingBox())!,
+      button = (await active.boundingBox())!;
+    expect(panel.x + panel.width <= button.x || button.x + button.width <= panel.x).toBe(true);
+    await active.click({ trial: true, timeout: 2000 });
+  }
+  await active.click();
+  await expect(menu).toBeHidden();
+});
+
+test('the story closes an open directory and restores keyboard focus on a layout change', async ({
+  page,
+}) => {
+  await serveLocalFonts(page);
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto(
+    '/iframe.html?id=patterns-public-site--ecosystem&viewMode=story&globals=theme:light',
+  );
+  await page.waitForFunction(
+    () =>
+      (window as unknown as { __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } } })
+        .__STORYBOOK_PREVIEW__?.currentRender?.phase === 'finished',
+  );
+  async function resize(width: number) {
+    await page.setViewportSize({ width, height: 800 });
+    // Media query notifications run in the rendering phase after resize.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  }
+  const menu = page.locator('.mx-picker');
+  const button = page.locator('[popovertarget]:visible');
+  for (const width of [640, 1200]) {
+    await button.focus();
+    await resize(width);
+    await expect(button).toBeFocused();
+    await expect(menu).toBeHidden();
+  }
+  const theme = page.locator('[data-mx-theme=dark]');
+  await theme.focus();
+  for (const width of [640, 1200]) {
+    await resize(width);
+    await expect(theme).toBeFocused();
+  }
+  for (const width of [640, 1200]) {
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(menu.locator('a').first()).toBeFocused();
+    await resize(width);
+    await expect(menu).toBeHidden();
+    await expect(button).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+  }
+
+  await page.locator('.mx-links > a').last().focus();
+  await resize(640);
+  await expect(button).toBeFocused();
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 7; i++) await page.keyboard.press('Tab');
+  await expect(menu.locator('.mx-more a').last()).toBeFocused();
+  await resize(1200);
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+});
