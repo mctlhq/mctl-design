@@ -216,6 +216,7 @@ export const WithAccountAndLanguage: StoryObj = {
         theme.value = root.dataset.theme ?? 'light';
       });
       observer.observe(root, { attributeFilter: ['data-theme'] });
+      const language = ref('en');
       const layout = window.matchMedia('(max-width: 960px)');
       onMounted(() => {
         document.addEventListener('focusin', dismissDirectory);
@@ -228,7 +229,7 @@ export const WithAccountAndLanguage: StoryObj = {
         document.removeEventListener('focusout', restoreHiddenControl);
         observer.disconnect();
       });
-      return { theme };
+      return { theme, language };
     },
     template: `
     <div class="mx-site" :data-theme="theme">
@@ -248,8 +249,8 @@ export const WithAccountAndLanguage: StoryObj = {
           </nav>
           <div class="mx-tools">
             <div class="mx-switch" role="group" aria-label="Language">
-              <button type="button" aria-pressed="true">EN</button>
-              <button type="button" aria-pressed="false">RU</button>
+              <button type="button" :aria-pressed="language === 'en'" @click="language = 'en'">EN</button>
+              <button type="button" :aria-pressed="language === 'ru'" @click="language = 'ru'">RU</button>
             </div>
             <a class="mx-account" href="/account" title="ashkovd">ashkovd</a>
             <div class="mx-switch" role="group" aria-label="Theme">

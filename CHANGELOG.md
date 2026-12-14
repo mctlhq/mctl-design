@@ -9,6 +9,10 @@ packages are published to GitHub Packages when the version is tagged.
 goes from 0.5.0 straight to 0.8.0. Their changes are listed under their own
 headings below and are all included in 0.8.0.
 
+## 0.23.1 — 2026-12-14
+
+Fragment links no longer land under the public bar in a viewport just over 24rem tall, where the bar was pinned before the root scroll padding applied.
+
 ## 0.23.0 — 2026-12-14
 
 The public bar is sticky in viewports taller than 24rem and scrolls away at that height and below. The document root gets scroll padding so fragment links stay visible; hosts with a wrapper `.mx-site` set `--mx-scroll-pad` on the root. An account control in the bar keeps a long name on one line with ellipsis. The app menu can show the same colored marks as mctl.ai: `.mx-glyph` with `tg`, `alice`, `gm` or `academy`, using `--mx-blue`, `--mx-violet`, `--mx-amber` and `--mx-green`.

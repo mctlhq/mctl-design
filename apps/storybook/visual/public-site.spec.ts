@@ -338,11 +338,29 @@ test('a long account name stays on one line in the bar', async ({ page }) => {
     el.textContent = 'ashkovd-a-much-longer-account-name';
   });
   await expect(account).toHaveCSS('white-space', 'nowrap');
+  await expect(account).toHaveCSS('text-overflow', 'ellipsis');
   const accountBox = await account.boundingBox();
   expect(accountBox).not.toBeNull();
   expect(accountBox!.width).toBeLessThanOrEqual(12 * 16 + 2);
   const lines = await account.evaluate((el) => el.getClientRects().length);
   expect(lines).toBe(1);
+});
+
+test('the language buttons in the account story switch', async ({ page }) => {
+  await serveLocalFonts(page);
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto(
+    '/iframe.html?id=patterns-public-site--with-account-and-language&viewMode=story&globals=theme:light',
+  );
+  const en = page.getByRole('button', { name: 'EN' });
+  const ru = page.getByRole('button', { name: 'RU' });
+  await ru.click();
+  await expect(ru).toHaveAttribute('aria-pressed', 'true');
+  await expect(en).toHaveAttribute('aria-pressed', 'false');
+  await en.focus();
+  await page.keyboard.press('Enter');
+  await expect(en).toHaveAttribute('aria-pressed', 'true');
+  await expect(ru).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('the story closes an open directory and restores keyboard focus on a layout change', async ({
@@ -443,6 +461,18 @@ test('a viewport exactly 24rem tall does not pin the bar over a fragment', async
   const target = (await page.locator('#details').boundingBox())!;
   expect(header.y + header.height).toBeLessThanOrEqual(target.y);
   await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
+});
+
+test('a viewport just over 24rem tall pins the bar and offsets fragments', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 481 });
+  await page.setContent(`<!doctype html><html class="mx-site" style="font-size:20px">
+    <body style="margin:0">${bar}${longPage}</body></html>`);
+  await useSheet(page);
+  await page.locator('main > a').click();
+  const header = (await page.locator('.mx-head').boundingBox())!;
+  const target = (await page.locator('#details').boundingBox())!;
+  expect(header.y).toBe(0);
+  expect(header.y + header.height).toBeLessThanOrEqual(target.y);
 });
 
 test('a wrapper .mx-site keeps fragment targets below the sticky bar', async ({ page }) => {
