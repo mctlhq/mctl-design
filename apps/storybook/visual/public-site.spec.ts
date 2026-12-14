@@ -488,6 +488,18 @@ test('a bar that has not pinned yet leaves no fragment offset behind', async ({ 
   expect(target.y).toBeLessThan(1);
 });
 
+test('a fraction of a pixel short of pinning reserves nothing by default', async ({ page }) => {
+  // 24rem is 480.15px here, so at 481px the bar is 0.15px short of pinning.
+  await page.setViewportSize({ width: 1200, height: 481 });
+  await page.setContent(`<!doctype html><html class="mx-site" style="font-size:20.00625px">
+    <body style="margin:0">${bar}${longPage}</body></html>`);
+  await useSheet(page);
+  await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
+  await page.locator('main > a').click();
+  const target = (await page.locator('#details').boundingBox())!;
+  expect(target.y).toBeLessThan(1);
+});
+
 test('a wrapper .mx-site keeps fragment targets below the sticky bar', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.setContent(`<!doctype html><html><body style="margin:0">
