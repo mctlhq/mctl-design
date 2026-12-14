@@ -2,7 +2,9 @@
  * Semantic theme layer. Maps raw --mctl-* tokens (inlined above this block
  * by the build) onto stable, theme-aware variables.
  *
- *   data-theme  = "dark" (default) | "light"   — surface flip
+ *   data-theme  = "dark" | "light"             — surface flip; with no
+ *                 attribute on <html> the system preference decides (dark
+ *                 when it has none)
  *   data-accent = "terracotta" (default) | "cyan" | "lime" | "lilac" | "vermilion"
  *                 vermilion is a public alias of terracotta.
  */
@@ -11,7 +13,7 @@
   /* Native controls, scrollbars and the canvas follow the theme. */
   color-scheme: dark;
 
-  /* Surface — dark "Engineering" is the default. */
+  /* Surface — dark "Engineering" is the base; see the light rule below. */
   --surface-bg: var(--mctl-surface-dark-bg);
   --surface-elevated: var(--mctl-surface-dark-elevated);
   --surface-card: var(--mctl-surface-dark-card);

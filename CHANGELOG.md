@@ -9,6 +9,21 @@ packages are published to GitHub Packages when the version is tagged.
 goes from 0.5.0 straight to 0.8.0. Their changes are listed under their own
 headings below and are all included in 0.8.0.
 
+## 0.24.0 — 2026-12-14
+
+Shared small print for the public sites, and a system theme that needs no script.
+
+### Added
+
+- `ecosystem.css`: `.mx-note`, the small, muted, left-aligned note above `.mx-foot`, on the footer's width. It takes paragraphs and an optional `nav` of links with 44px targets.
+
+### Changed
+
+- `ecosystem.css`: the `.mx-foot` links are one group on the content's left edge at every width, 1.75rem apart, and every footer link is at least 48px by 48px. A footer that keeps its `<small>` now has the links right after it on wider screens (they used to sit at the right end) and on their own row up to 760px. An app can drop its local `.mx-foot nav` override.
+- `theme.css` (`mctl.css`): with no `data-theme` on `<html>`, a light system now gets the light palette. It used to be dark. A page that must stay dark has to set `data-theme="dark"`.
+- `ecosystem.css`: with no `data-theme` on `.mx-site` or around it, a dark system now gets the dark palette. It used to be light. A page that must stay light has to set `data-theme="light"`.
+- `telegram.css` is unchanged: a Mini App takes its theme from Telegram.
+
 ## 0.23.1 — 2026-12-14
 
 The public bar no longer covers a fragment target in a viewport just over 24rem tall: the root keeps its scroll padding whenever the bar is pinned. 0.23.0 reached the CDN but was not tagged; pin 0.23.1 instead.

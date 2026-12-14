@@ -74,9 +74,11 @@ moves under you.
 | `https://ui.mctl.ai/{mctl,global,prose,site}.css`        | every merge to `main` | previews, internal tools, seeing a token change land |
 | `@mctlhq/css` on GitHub Packages                         | on a semver tag       | builds that already have a Packages token            |
 
-`mctl.css` sets `color-scheme` (dark unless `data-theme="light"`), so from
-0.10.0 importing it also turns the page canvas, default text colour and
-scrollbars dark. On a light host page, put `data-theme="light"` on `<html>`.
+`mctl.css` sets `color-scheme`, so from 0.10.0 importing it also themes the
+page canvas, default text colour and scrollbars. From 0.24.0, with no
+`data-theme` on `<html>`, it follows the system preference (before that it was
+dark). A host page with one fixed look sets `data-theme="light"` or
+`data-theme="dark"` there.
 
 All three sheets are versioned together. Pinning `mctl.css` alone leaves
 `global.css` — body typography and base element styles — floating, which is
@@ -320,13 +322,17 @@ Storybook for both themes and the complete scale.
 ## Public websites
 
 Use the **Patterns / Public Site** story as the markup reference. Import
-`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.23.1/ecosystem.css`.
+`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.24.0/ecosystem.css`.
 For same-origin deployments, vendor that file, `syne-latin-wght-normal.woff2`
 and `syne-OFL.txt` together from the same version. Provide Onest for Cyrillic.
-Add `mx-site` to the document root and resolve the saved light or dark theme
-on that element before paint. The host owns theme persistence, localized
-links, and any secondary product navigation. Use native auto popovers for
+Add `mx-site` to the document root. From 0.24.0 the theme follows the system
+with no script; a site with its own theme choice sets `data-theme` on that
+element before paint and owns its persistence. The host also owns localized
+links and any secondary product navigation. Use native auto popovers for
 the app directory and keep product controls out of the global bar.
+The footer is `.mx-foot` with a `nav` of GitHub, Contact and Privacy, and no
+copyright line. A disclaimer goes right above it in `.mx-note`: paragraphs,
+then an optional `nav` of small links.
 The bar sticks only in viewports taller than 24rem. Fragment targets are
 offset by `scroll-padding-top` on the root element; if the bar wraps to more
 lines than the default allows for, set `--mx-scroll-pad` on the root.

@@ -174,15 +174,20 @@ export const Ecosystem: StoryObj = {
         <h1 style="font-size:clamp(2rem,6vw,4rem);letter-spacing:-.04em;line-height:1.1;margin:1rem 0;color:var(--mx-ink)">Public websites</h1>
         <p style="max-width:52ch;color:var(--mx-muted)">Use Syne for headings and body text, Onest for Cyrillic, and Syne at weight 720 for the wordmark. Try both themes or open the app menu.</p>
       </main>
+      <div class="mx-note">
+        <p>Example disclaimer: an independent MCTL project, not affiliated with the services it connects to.</p>
+        <nav aria-label="Legal">
+          <a href="https://mctl.ai/privacy/">Privacy</a>
+          <a href="https://mctl.ai/contact/">Support</a>
+        </nav>
+      </div>
       <footer class="mx-foot">
-  <small>© 2026 MCTL</small>
-  <nav aria-label="MCTL footer">
-    <a href="https://docs.mctl.ai/">Docs</a>
-    <a href="https://github.com/mctlhq">GitHub</a>
-    <a href="https://mctl.ai/contact/">Contact</a>
-    <a href="https://mctl.ai/privacy/">Privacy</a>
-  </nav>
-</footer>
+        <nav aria-label="MCTL footer">
+          <a href="https://github.com/mctlhq">GitHub</a>
+          <a href="https://mctl.ai/contact/">Contact</a>
+          <a href="https://mctl.ai/privacy/">Privacy</a>
+        </nav>
+      </footer>
       </div>
     </div>
    `,
@@ -279,9 +284,7 @@ export const WithAccountAndLanguage: StoryObj = {
         </nav>
       </main>
       <footer class="mx-foot">
-        <small>© 2026 MCTL</small>
         <nav aria-label="MCTL footer">
-          <a href="https://docs.mctl.ai/">Docs</a>
           <a href="https://github.com/mctlhq">GitHub</a>
           <a href="https://mctl.ai/contact/">Contact</a>
           <a href="https://mctl.ai/privacy/">Privacy</a>

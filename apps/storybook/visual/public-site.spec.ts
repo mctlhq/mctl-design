@@ -102,6 +102,90 @@ for (const theme of ['light', 'dark'] as const) {
   );
 }
 
+test('the footer links are one left group with 48px targets at every width', async ({ page }) => {
+  const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  for (const copyright of ['', '<small>© 2026 MCTL</small>']) {
+    // "X" is narrower than a target, so only min-width can make it pass.
+    await page.setContent(`<!doctype html><html class="mx-site"><body style="margin:0">
+      <div class="mx-note"><p>${'Disclaimer text. '.repeat(20)}</p>
+        <nav aria-label="Legal"><a href="/">Privacy</a><a href="/">Terms</a></nav></div>
+      <footer class="mx-foot">${copyright}<nav aria-label="Footer">
+        <a href="/">GitHub</a><a href="/">Contact</a><a href="/">X</a>
+      </nav></footer></body></html>`);
+    await useSheet(page);
+    for (const width of [320, 390, 760, 761, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const [note, foot, nav] = await Promise.all(
+        ['.mx-note', '.mx-foot', '.mx-foot nav'].map(box),
+      );
+      expect([note!.x, note!.width]).toEqual([foot!.x, foot!.width]);
+      const links = [];
+      for (const link of await page.locator('.mx-foot a').all()) {
+        links.push((await link.boundingBox())!);
+      }
+      for (const [i, link] of links.entries()) {
+        expect(link.width).toBeGreaterThanOrEqual(48);
+        expect(link.height).toBeGreaterThanOrEqual(48);
+        const prev = links[i - 1];
+        if (!prev) continue;
+        expect(link.y).toBe(prev.y);
+        expect(link.x - (prev.x + prev.width)).toBeCloseTo(28, 0);
+      }
+      expect(links[0]!.x).toBeCloseTo(nav!.x, 0);
+      await expect(page.locator('.mx-foot nav')).toHaveCSS('margin-left', '0px');
+      await expect(page.locator('.mx-foot nav')).toHaveCSS('margin-right', '0px');
+      await expect(page.locator('.mx-foot nav')).toHaveCSS('column-gap', '28px');
+      await expect(page.locator('.mx-foot nav')).toHaveCSS('justify-content', 'normal');
+      if (copyright && width > 760) {
+        // One row: the copyright on the edge, the links right after it.
+        const small = await box('.mx-foot small');
+        expect(small.x).toBeCloseTo(foot!.x, 0);
+        expect(small.y + small.height / 2).toBeCloseTo(nav!.y + nav!.height / 2, 0);
+        const between = nav!.x - (small.x + small.width);
+        expect(between).toBeGreaterThan(0);
+        expect(between).toBeLessThanOrEqual(44);
+      } else {
+        expect(nav!.x).toBeCloseTo(foot!.x, 0);
+      }
+      await expect(page.locator('.mx-note')).toHaveCSS('text-align', 'start');
+      for (const link of await page.locator('.mx-note nav a').all()) {
+        const target = (await link.boundingBox())!;
+        expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+      }
+      await expectNoHorizontalScroll(page);
+    }
+  }
+});
+
+test('with no data-theme the public palette follows the system, live', async ({ page }) => {
+  // [markup attributes of <html>, of a wrapper, the fixed theme or null]
+  const cases = [
+    ['', '', null],
+    ['data-theme="light"', '', 'light'],
+    ['data-theme="dark"', '', 'dark'],
+    ['', 'data-theme="light"', 'light'],
+    ['', 'data-theme="dark"', 'dark'],
+    ['class="light"', '', 'light'],
+  ] as const;
+  for (const [root, wrapper, fixed] of cases) {
+    const inner = wrapper ? `<div ${wrapper}><div class="mx-site" id="t">x</div></div>` : 'x';
+    const html = wrapper
+      ? `<!doctype html><html><body>${inner}</body></html>`
+      : `<!doctype html><html ${root.startsWith('class') ? 'class="mx-site light"' : `class="mx-site" ${root}`} id="t"><body>x</body></html>`;
+    await page.setContent(html);
+    await useSheet(page);
+    for (const system of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: system });
+      const expected = fixed ?? system;
+      const target = page.locator('#t');
+      await expect(target).toHaveCSS('color-scheme', expected);
+      expect(
+        await target.evaluate((el) => getComputedStyle(el).getPropertyValue('--mx-paper')),
+      ).toBe(publicSitePalette[expected].paper);
+    }
+  }
+});
+
 test('without popovers all destinations stay in the page and the tab order', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 120 });
   await page.setContent(`<!doctype html><html class="mx-site"><body><header class="mx-head">

@@ -23,7 +23,23 @@ const semanticCss = readFileSync(join(src, 'theme.css'), 'utf8');
 // exactly what it copied, and a mismatch is readable in a diff rather than
 // inferred from HTTP last-modified. Nothing else varies per build — a build
 // date here would make every consumer's vendored copy stale on every deploy.
-const themeCss = `/* @mctlhq/css ${version} — raw tokens + semantic theme layer. */\n${tokensCss}\n${semanticCss}`;
+// The light palette again, for a page that sets no data-theme on a light
+// system. Generated from the explicit rule so the two cannot drift. :where()
+// keeps the specificity of :root, so a host's own :root overrides still win.
+function withSystemTheme(css) {
+  const rules = [...css.matchAll(/^\[data-theme='light'\] \{\n([^{}]*)^\}\n/gm)];
+  if (rules.length !== 1) throw new Error("Expected one [data-theme='light'] rule in theme.css");
+  const [rule, body] = rules[0];
+  const system = `
+/* No data-theme: follow the system. Generated from the rule above. */
+@media (prefers-color-scheme: light) {
+  :root:where(:not([data-theme])) {
+${body.replace(/^(?=.)/gm, '  ')}  }
+}
+`;
+  return css.replace(rule, () => rule + system);
+}
+const themeCss = `/* @mctlhq/css ${version} — raw tokens + semantic theme layer. */\n${tokensCss}\n${withSystemTheme(semanticCss)}`;
 
 writeFileSync(join(dist, 'theme.css'), themeCss);
 // The same marker on every published sheet. A reader told the three move as a
@@ -35,14 +51,20 @@ writeFileSync(join(dist, 'theme.css'), themeCss);
 for (const name of ['global.css', 'prose.css', 'site.css', 'ecosystem.css', 'telegram.css']) {
   let body = readFileSync(join(src, name), 'utf8');
   if (name === 'ecosystem.css') {
-    for (const [theme, colors] of Object.entries(publicSitePalette)) {
-      const marker = `/* @public-${theme} */`;
+    for (const [slot, theme] of [
+      ['light', 'light'],
+      ['dark', 'dark'],
+      ['system-dark', 'dark'],
+    ]) {
+      const colors = publicSitePalette[theme];
+      const marker = `/* @public-${slot} */`;
       if (body.split(marker).length !== 2) throw new Error('Expected one ' + marker);
       const rules = Object.entries(colors).map(([role, value]) => {
         if (!/^#[a-f0-9]{6}$/i.test(value)) throw new Error('Invalid public color: ' + role);
         return `--mx-${role}: ${value};`;
       });
-      body = body.replace(marker, rules.join('\n  '));
+      const indent = body.split(marker)[0].match(/ *$/)[0];
+      body = body.replace(marker, rules.join('\n' + indent));
     }
   }
   writeFileSync(join(dist, name), `/* @mctlhq/css ${version} — ${name}. */\n${body}`);
