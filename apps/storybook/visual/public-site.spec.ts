@@ -461,6 +461,23 @@ for (const height of [479, 480, 481, 482]) {
   });
 }
 
+// A 50px root puts 24rem at 1200px. A host's offset and bar can be taller
+// than 1000px, so one pixel of viewport must switch each of them fully.
+for (const height of [1200, 1201]) {
+  test(`a very tall wrapped bar never covers a fragment at ${height}px`, async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height });
+    await page.setContent(`<!doctype html>
+      <html class="mx-site" style="font-size:50px;--mx-scroll-pad:1050px">
+      <body style="margin:0">${bar}${longPage}</body></html>`);
+    await useSheet(page);
+    await page.addStyleTag({ content: '.mx-head{box-sizing:border-box;height:1050px}' });
+    await page.locator('main > a').click();
+    const header = (await page.locator('.mx-head').boundingBox())!;
+    const target = (await page.locator('#details').boundingBox())!;
+    expect(header.y + header.height).toBeLessThanOrEqual(target.y);
+  });
+}
+
 test('a wrapper .mx-site keeps fragment targets below the sticky bar', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.setContent(`<!doctype html><html><body style="margin:0">
