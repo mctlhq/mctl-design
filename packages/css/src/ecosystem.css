@@ -19,11 +19,12 @@
 }
 /* The document scrolls, so the offset goes on the root element even when
    .mx-site is a wrapper. Such hosts set --mx-scroll-pad on the root. It is
-   zero when the bar does not stick (see .mx-head). */
+   zero up to 24rem. Its threshold is deliberately one pixel lower than the
+   bar's (see .mx-head): a pinned bar must always have the full offset. */
 :root:has(.mx-head) {
   scroll-padding-top: clamp(
     0px,
-    calc((100vh - 24rem - 1px) * 1000),
+    calc((100vh - 24rem) * 1000),
     var(--mx-scroll-pad, clamp(4.875rem, 50vh, 24.375rem))
   );
 }

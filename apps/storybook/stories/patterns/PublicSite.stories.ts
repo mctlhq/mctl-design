@@ -191,6 +191,16 @@ export const Ecosystem: StoryObj = {
 
 export const WithAccountAndLanguage: StoryObj = {
   play: async ({ canvasElement }) => {
+    const languages = Array.from(
+      canvasElement.querySelectorAll<HTMLButtonElement>('[aria-label="Language"] button'),
+    );
+    const [english, russian] = languages;
+    for (const button of [russian!, english!]) {
+      button.click();
+      await nextTick();
+      if (languages.some((el) => (el.getAttribute('aria-pressed') === 'true') !== (el === button)))
+        throw new Error('The language switch did not follow the click');
+    }
     const headers = canvasElement.querySelectorAll('header');
     const footers = canvasElement.querySelectorAll('footer');
     if (headers.length !== 1 || footers.length !== 1)
@@ -212,6 +222,7 @@ export const WithAccountAndLanguage: StoryObj = {
     setup() {
       const root = document.documentElement;
       const theme = ref(root.dataset.theme ?? 'light');
+      const language = ref('en');
       const observer = new MutationObserver(() => {
         theme.value = root.dataset.theme ?? 'light';
       });
@@ -228,7 +239,7 @@ export const WithAccountAndLanguage: StoryObj = {
         document.removeEventListener('focusout', restoreHiddenControl);
         observer.disconnect();
       });
-      return { theme };
+      return { theme, language };
     },
     template: `
     <div class="mx-site" :data-theme="theme">
@@ -248,8 +259,8 @@ export const WithAccountAndLanguage: StoryObj = {
           </nav>
           <div class="mx-tools">
             <div class="mx-switch" role="group" aria-label="Language">
-              <button type="button" aria-pressed="true">EN</button>
-              <button type="button" aria-pressed="false">RU</button>
+              <button type="button" :aria-pressed="language === 'en'" @click="language = 'en'">EN</button>
+              <button type="button" :aria-pressed="language === 'ru'" @click="language = 'ru'">RU</button>
             </div>
             <a class="mx-account" href="/account" title="ashkovd">ashkovd</a>
             <div class="mx-switch" role="group" aria-label="Theme">
