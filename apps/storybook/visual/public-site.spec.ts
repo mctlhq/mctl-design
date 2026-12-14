@@ -185,9 +185,10 @@ test('wrapped navigation cannot hide fragments or cover either trigger', async (
   await useSheet(page);
   await page.locator('.mx-links > a').click();
   const header = await page.locator('.mx-head').boundingBox();
-  expect((await page.locator('#details').boundingBox())!.y).toBeGreaterThanOrEqual(
-    Math.max(0, header!.y + header!.height),
-  );
+  const details = await page.locator('#details').boundingBox();
+  const viewport = page.viewportSize()!;
+  expect(details!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+  expect(details!.y + details!.height).toBeLessThanOrEqual(viewport.height);
   const trigger = page.locator('[popovertarget]:visible');
   for (const direction of ['ltr', 'rtl']) {
     await page.evaluate((value) => {
@@ -320,6 +321,30 @@ test('an open directory follows the visible trigger across breakpoints', async (
   await expect(menu).toBeHidden();
 });
 
+test('a long account name stays on one line in the bar', async ({ page }) => {
+  await serveLocalFonts(page);
+  await page.setViewportSize({ width: 1200, height: 400 });
+  await page.goto(
+    '/iframe.html?id=patterns-public-site--with-account-and-language&viewMode=story&globals=theme:light',
+  );
+  await page.waitForFunction(
+    () =>
+      (window as unknown as { __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } } })
+        .__STORYBOOK_PREVIEW__?.currentRender?.phase === 'finished',
+  );
+  const account = page.locator('.mx-account');
+  await expect(account).toBeVisible();
+  await account.evaluate((el) => {
+    el.textContent = 'ashkovd-a-much-longer-account-name';
+  });
+  await expect(account).toHaveCSS('white-space', 'nowrap');
+  const accountBox = await account.boundingBox();
+  expect(accountBox).not.toBeNull();
+  expect(accountBox!.width).toBeLessThanOrEqual(12 * 16 + 2);
+  const lines = await account.evaluate((el) => el.getClientRects().length);
+  expect(lines).toBe(1);
+});
+
 test('the story closes an open directory and restores keyboard focus on a layout change', async ({
   page,
 }) => {
@@ -378,4 +403,79 @@ test('the story closes an open directory and restores keyboard focus on a layout
   await resize(1200);
   await expect(menu).toBeHidden();
   await expect(button).toBeFocused();
+});
+
+const bar = `<header class="mx-head"><div class="mx-bar">
+    <a class="mx-logo" href="/">MCTL</a>
+    <nav class="mx-links"><button popovertarget="apps" class="mx-wide">Apps</button>
+    <div popover id="apps" class="mx-picker"><a href="#details">App</a></div>
+    <a href="#details">Details</a></nav>
+    <div class="mx-tools">
+      <div class="mx-switch"><button>EN</button><button>RU</button></div>
+      <a class="mx-account" href="/account">\u00c9dgar</a>
+      <div class="mx-switch"><button>Light</button><button>Dark</button></div>
+    </div>
+    <button popovertarget="apps" class="mx-menu">M</button>
+  </div></header>`;
+const longPage = `<main><a href="#details">Jump</a><div style="height:3000px"></div>
+  <h2 id="details" style="margin:0">Heading</h2><div style="height:3000px"></div></main>`;
+
+test('the bar scrolls away when large text leaves it no room', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 400 });
+  await page.setContent(`<!doctype html><html class="mx-site" style="font-size:48px">
+    <body style="margin:0">${bar}${longPage}</body></html>`);
+  await useSheet(page);
+  const header = page.locator('.mx-head');
+  expect((await header.boundingBox())!.height).toBeGreaterThan(400);
+  await page.evaluate(() => window.scrollTo(0, 2000));
+  const box = (await header.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(0);
+  await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
+});
+
+test('a viewport exactly 24rem tall does not pin the bar over a fragment', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 480 });
+  await page.setContent(`<!doctype html><html class="mx-site" style="font-size:20px">
+    <body style="margin:0">${bar}${longPage}</body></html>`);
+  await useSheet(page);
+  await page.locator('main > a').click();
+  const header = (await page.locator('.mx-head').boundingBox())!;
+  const target = (await page.locator('#details').boundingBox())!;
+  expect(header.y + header.height).toBeLessThanOrEqual(target.y);
+  await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
+});
+
+test('a wrapper .mx-site keeps fragment targets below the sticky bar', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.setContent(`<!doctype html><html><body style="margin:0">
+    <div class="mx-site">${bar}${longPage}</div></body></html>`);
+  await useSheet(page);
+  await page.locator('main > a').click();
+  const header = (await page.locator('.mx-head').boundingBox())!;
+  const target = (await page.locator('#details').boundingBox())!;
+  expect(header.y).toBe(0);
+  expect(target.y).toBeGreaterThanOrEqual(header.height);
+  expect(target.y + target.height).toBeLessThanOrEqual(800);
+});
+
+test('the account row grows with large text instead of clipping glyphs', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.setContent(`<!doctype html><html class="mx-site" style="font-size:96px">
+    <body>${bar}</body></html>`);
+  await useSheet(page);
+  // Where the ink of the name falls inside the clipping box.
+  const ink = await page.locator('.mx-account').evaluate((el) => {
+    const style = getComputedStyle(el);
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const text = context.measureText('\u00c9dgarjy');
+    const content = text.fontBoundingBoxAscent + text.fontBoundingBoxDescent;
+    const baseline = (el.clientHeight - content) / 2 + text.fontBoundingBoxAscent;
+    return {
+      top: baseline - text.actualBoundingBoxAscent,
+      bottom: el.clientHeight - baseline - text.actualBoundingBoxDescent,
+    };
+  });
+  expect(ink.top).toBeGreaterThanOrEqual(0);
+  expect(ink.bottom).toBeGreaterThanOrEqual(0);
 });

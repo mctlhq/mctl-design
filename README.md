@@ -320,13 +320,16 @@ Storybook for both themes and the complete scale.
 ## Public websites
 
 Use the **Patterns / Public Site** story as the markup reference. Import
-`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.22.0/ecosystem.css`.
+`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.23.0/ecosystem.css`.
 For same-origin deployments, vendor that file, `syne-latin-wght-normal.woff2`
 and `syne-OFL.txt` together from the same version. Provide Onest for Cyrillic.
 Add `mx-site` to the document root and resolve the saved light or dark theme
 on that element before paint. The host owns theme persistence, localized
 links, and any secondary product navigation. Use native auto popovers for
 the app directory and keep product controls out of the global bar.
+The bar sticks only in viewports taller than 24rem. Fragment targets are
+offset by `scroll-padding-top` on the root element; if the bar wraps to more
+lines than the default allows for, set `--mx-scroll-pad` on the root.
 Follow the story's focus handlers. Close the picker on focus exit. When
 the 960px media query changes, dismiss the open directory and transfer
 keyboard focus to its visible button. Handle focusout from a control hidden
