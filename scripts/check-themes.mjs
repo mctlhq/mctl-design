@@ -8,6 +8,8 @@
 // CI has no browser, so this applies the cascade itself: the selectors
 // theme.css uses (:root and attribute compounds), specificity, source order,
 // inheritance, and var() with fallbacks and the guaranteed-invalid value.
+// Every case runs under both system colour schemes: with no data-theme in the
+// chain the theme follows the system, and an explicit one always wins.
 // Run after `pnpm build` (it reads packages/css/dist and packages/tokens/dist).
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -24,9 +26,15 @@ try {
 // Custom-property rules of a sheet, in source order. The array also carries
 // `reducedMotion`: what the sheet's reduced-motion block sets, name -> value,
 // or null if it has none.
-function parseRules(text) {
+function parseRules(text, scheme = 'dark') {
   let reducedMotion = null;
   let css = text.replace(/\/\*[\s\S]*?\*\//g, ' ');
+  // The system-theme block applies under a light system only; in place, so
+  // that source order is kept.
+  css = css.replace(
+    /@media\s*\(prefers-color-scheme:\s*light\)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g,
+    (block, inner) => (scheme === 'light' ? inner : ''),
+  );
   // The reduced-motion block only zeroes motion durations, which no case
   // reads; drop it, but refuse it if it ever sets anything else.
   css = css.replace(
@@ -69,12 +77,15 @@ function parseRules(text) {
 }
 
 function parseSelector(text) {
-  const parts = text.match(/:root|\[[a-z-]+(?:='[^']*')?\]/g) ?? [];
+  const parts = text.match(/:where\(:not\(\[[a-z-]+\]\)\)|:root|\[[a-z-]+(?:='[^']*')?\]/g) ?? [];
   if (parts.join('') !== text) {
     throw new Error(`check-themes: unsupported selector "${text}"; extend parseSelector`);
   }
   return parts.map((p) => {
     if (p === ':root') return { root: true };
+    // :where() adds no specificity.
+    const absent = p.match(/^:where\(:not\(\[([a-z-]+)\]\)\)$/);
+    if (absent) return { absent: absent[1] };
     const [, attr, value] = p.match(/^\[([a-z-]+)(?:='([^']*)')?\]$/);
     return { attr, value };
   });
@@ -83,6 +94,7 @@ function parseSelector(text) {
 const matches = (selector, el) =>
   selector.every((p) => {
     if (p.root) return el.root;
+    if (p.absent) return !(p.absent in el.attrs);
     return p.value === undefined ? p.attr in el.attrs : el.attrs[p.attr] === p.value;
   });
 
@@ -91,7 +103,7 @@ function declared(rules, el) {
   const won = new Map();
   for (const rule of rules) {
     if (!matches(rule.selector, el)) continue;
-    const rank = [rule.selector.length, rule.order];
+    const rank = [rule.selector.filter((p) => !p.absent).length, rule.order];
     for (const [name, value] of rule.decls) {
       const prev = won.get(name);
       if (
@@ -163,6 +175,8 @@ const { accent, surface } = tokens;
 // Every accent the tokens define; vermilion is an alias of terracotta.
 const ACCENTS = Object.keys(accent).filter((name) => name !== 'vermilion');
 const THEMES = ['dark', 'light'];
+const SCHEMES = THEMES;
+const runAll = (text) => SCHEMES.flatMap((scheme) => run(text, scheme));
 const scope = (attrs = {}) => ({ root: false, attrs });
 const html = (attrs = {}) => ({ root: true, attrs });
 
@@ -270,10 +284,13 @@ const ROLES = {
   '--accent-text': 'text',
 };
 
-// Wrong values the sheet produces across all cases.
-function run(rules) {
+// Wrong values the sheet produces across all cases under one system scheme.
+function run(text, scheme) {
+  const rules = parseRules(text, scheme);
   const failures = [];
-  for (const [label, chain, theme, name] of cases) {
+  for (const [label, chain, explicit, name] of cases) {
+    const set = chain.some((el) => el.attrs['data-theme']);
+    const theme = set ? explicit : scheme;
     const got = computeChain(rules, chain[0]?.root ? chain : [html(), ...chain]);
     const expect = {
       '--surface-bg': surface[theme].bg,
@@ -285,7 +302,7 @@ function run(rules) {
       const have = got.get(prop);
       if (have?.toLowerCase() !== want.toLowerCase()) {
         failures.push(
-          `${label}: ${prop} is ${have ?? '(invalid)'}, expected ${want} (${theme} ${name})`,
+          `${scheme} system, ${label}: ${prop} is ${have ?? '(invalid)'}, expected ${want} (${theme} ${name})`,
         );
       }
     }
@@ -336,10 +353,16 @@ if (process.argv.includes('--selftest')) {
 
   const palettes = (theme) =>
     ACCENTS.map((name) => roleDecls((v) => `--_accent-${name}-${ROLES[v]}`, name, theme)).join(' ');
+  const system = `@media (prefers-color-scheme: light) { ${themeBlock(
+    'light',
+    ':root:where(:not([data-theme]))',
+    palettes,
+  )} }`;
   const wired = [
     ...raw,
     themeBlock('dark', `:root, [data-theme='dark']`, palettes),
     themeBlock('light', `[data-theme='light']`, palettes),
+    system,
     ...ACCENTS.map(
       (picked) =>
         `${picked === defaultAccent ? ':root, ' : ''}${aliases(picked)} { ${ACCENTS.map(
@@ -368,8 +391,12 @@ if (process.argv.includes('--selftest')) {
     `:root, [data-theme], [data-accent] { --focus-ring: var(--accent); }`,
   ].join('\n');
 
-  const wiredFailures = run(parseRules(wired));
-  const pairedFailures = run(parseRules(paired));
+  const wiredFailures = runAll(wired);
+  const pairedFailures = run(paired, 'dark');
+  // A sheet that ignores the system, and one whose system block outranks an
+  // explicit data-theme="dark" on <html>, must both fail on a light system.
+  const ignoring = run(wired.replace(system, ''), 'light');
+  const overriding = run(wired.replace(':where(:not([data-theme]))', ''), 'light');
 
   // The reduced-motion guard: a block that sets anything but motion tokens
   // is refused, one that leaves a duration non-zero fails, and one that
@@ -396,7 +423,13 @@ if (process.argv.includes('--selftest')) {
       ...motionFailures(parseRules(motionBlock(zeroAll(zero)))).map((f) => `${zero}: ${f}`),
     );
 
-  if (wiredFailures.length || !pairedFailures.length || motionProblems.length) {
+  if (
+    wiredFailures.length ||
+    !pairedFailures.length ||
+    !ignoring.length ||
+    !overriding.length ||
+    motionProblems.length
+  ) {
     console.error('check-themes selftest failed:');
     if (wiredFailures.length)
       console.error(
@@ -404,6 +437,8 @@ if (process.argv.includes('--selftest')) {
       );
     if (!pairedFailures.length)
       console.error('  the 0.8.0 pairing passed; the resolver no longer sees the bug');
+    if (!ignoring.length) console.error('  a sheet ignoring the system scheme passed');
+    if (!overriding.length) console.error('  a system block beating data-theme passed');
     if (motionProblems.length)
       console.error(`  reduced motion:\n    ${motionProblems.join('\n    ')}`);
     process.exit(1);
@@ -419,10 +454,10 @@ if (!existsSync(SHEET)) {
   console.error(`check-themes: ${SHEET} is missing -- run \`pnpm build\` first.`);
   process.exit(1);
 }
-const sheet = parseRules(readFileSync(SHEET, 'utf8'));
-const failures = run(sheet);
+const text = readFileSync(SHEET, 'utf8');
+const failures = runAll(text);
 
-failures.push(...motionFailures(sheet));
+failures.push(...motionFailures(parseRules(text)));
 if (failures.length) {
   console.log(failures.map((f) => `FAIL ${f}`).join('\n'));
   console.error(
@@ -431,5 +466,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `check-themes: all ${cases.length} nesting cases resolve to the right palette, and reduced motion zeroes every duration.`,
+  `check-themes: all ${cases.length} nesting cases resolve to the right palette under a dark and a light system, and reduced motion zeroes every duration.`,
 );
