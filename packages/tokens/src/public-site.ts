@@ -10,6 +10,10 @@ export const publicSitePalette = {
     line: '#dfdfda',
     accent: '#bc3d1d',
     mark: '#b83d28',
+    blue: '#1178b4',
+    violet: '#7641ca',
+    amber: '#b55a10',
+    green: '#087862',
   },
   dark: {
     paper: '#111316',
@@ -20,5 +24,9 @@ export const publicSitePalette = {
     line: '#35393e',
     accent: '#ff9171',
     mark: '#ed6547',
+    blue: '#61bffc',
+    violet: '#b596ff',
+    amber: '#ffad5e',
+    green: '#5cd3b4',
   },
 } as const;

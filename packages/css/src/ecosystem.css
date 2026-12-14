@@ -239,11 +239,27 @@
 }
 .mx-picker a {
   display: flex;
+  align-items: center;
   overflow-wrap: anywhere;
   gap: 12px;
   padding: 8px 10px;
   border-radius: 11px;
 }
+.mx-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 10px;
+  flex: none;
+  color: var(--mx-hue);
+  background: color-mix(in srgb, var(--mx-hue) 11%, var(--mx-card));
+}
+.mx-glyph.tg { --mx-hue: var(--mx-blue); }
+.mx-glyph.alice { --mx-hue: var(--mx-violet); }
+.mx-glyph.gm { --mx-hue: var(--mx-amber); }
+.mx-glyph.academy { --mx-hue: var(--mx-green); }
 .mx-links > a:is([aria-current='page'], [aria-current='true']),
 .mx-picker a:is([aria-current='page'], [aria-current='true']) {
   text-decoration: underline;

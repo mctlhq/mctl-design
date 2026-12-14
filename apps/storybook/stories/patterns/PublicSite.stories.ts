@@ -140,10 +140,10 @@ export const Ecosystem: StoryObj = {
     <nav class="mx-links" aria-label="MCTL">
       <button type="button" popovertarget="mx-apps" class="mx-wide">Apps <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
       <div id="mx-apps" class="mx-picker" popover="auto">
-        <a href="https://tg.mctl.ai/">Telegram</a>
-<a href="https://alice.mctl.ai/en/">Alice</a>
-<a href="https://gm.mctl.ai/">Job Feed</a>
-<a href="https://academy.mctl.ai/">Academy</a>
+        <a href="https://tg.mctl.ai/"><span class="mx-glyph tg" aria-hidden="true"></span>Telegram</a>
+<a href="https://alice.mctl.ai/en/"><span class="mx-glyph alice" aria-hidden="true"></span>Alice</a>
+<a href="https://gm.mctl.ai/"><span class="mx-glyph gm" aria-hidden="true"></span>Job Feed</a>
+<a href="https://academy.mctl.ai/"><span class="mx-glyph academy" aria-hidden="true"></span>Academy</a>
 <div class="mx-more"><a href="https://mctl.ai/platform/">Platform</a> <a href="https://mctl.ai/approach/">Approach</a> <a href="https://docs.mctl.ai/">Docs</a></div>
       </div>
       <a href="https://mctl.ai/platform/">Platform</a> <a href="https://mctl.ai/approach/">Approach</a> <a href="https://docs.mctl.ai/">Docs</a>

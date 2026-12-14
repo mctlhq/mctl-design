@@ -17,6 +17,10 @@
   --mx-line: #dfdfda;
   --mx-accent: #bc3d1d;
   --mx-mark: #b83d28;
+  --mx-blue: #1178b4;
+  --mx-violet: #7641ca;
+  --mx-amber: #b55a10;
+  --mx-green: #087862;
   --mx-width: min(1160px, 89%);
   --mx-height: 4.875rem;
   /* One offset for fragment navigation while the bar is sticky. Hosts with a
@@ -38,6 +42,10 @@
   --mx-line: #35393e;
   --mx-accent: #ff9171;
   --mx-mark: #ed6547;
+  --mx-blue: #61bffc;
+  --mx-violet: #b596ff;
+  --mx-amber: #ffad5e;
+  --mx-green: #5cd3b4;
 }
 .mx-site body,
 .mx-site .mx-page {
@@ -254,11 +262,27 @@
 }
 .mx-picker a {
   display: flex;
+  align-items: center;
   overflow-wrap: anywhere;
   gap: 12px;
   padding: 8px 10px;
   border-radius: 11px;
 }
+.mx-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 10px;
+  flex: none;
+  color: var(--mx-hue);
+  background: color-mix(in srgb, var(--mx-hue) 11%, var(--mx-card));
+}
+.mx-glyph.tg { --mx-hue: var(--mx-blue); }
+.mx-glyph.alice { --mx-hue: var(--mx-violet); }
+.mx-glyph.gm { --mx-hue: var(--mx-amber); }
+.mx-glyph.academy { --mx-hue: var(--mx-green); }
 .mx-links > a:is([aria-current='page'], [aria-current='true']),
 .mx-picker a:is([aria-current='page'], [aria-current='true']) {
   text-decoration: underline;
