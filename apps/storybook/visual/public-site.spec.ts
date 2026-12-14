@@ -475,6 +475,19 @@ test('a viewport just over 24rem tall pins the bar and offsets fragments', async
   expect(header.y + header.height).toBeLessThanOrEqual(target.y);
 });
 
+test('a bar that has not pinned yet leaves no fragment offset behind', async ({ page }) => {
+  // 24rem is 480.48px here, so at 481px the bar is still 480px above the top.
+  await page.setViewportSize({ width: 1200, height: 481 });
+  await page.setContent(`<!doctype html>
+    <html class="mx-site" style="font-size:20.02px;--mx-scroll-pad:470px">
+    <body style="margin:0">${bar}${longPage}</body></html>`);
+  await useSheet(page);
+  await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
+  await page.locator('main > a').click();
+  const target = (await page.locator('#details').boundingBox())!;
+  expect(target.y).toBeLessThan(1);
+});
+
 test('a wrapper .mx-site keeps fragment targets below the sticky bar', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.setContent(`<!doctype html><html><body style="margin:0">

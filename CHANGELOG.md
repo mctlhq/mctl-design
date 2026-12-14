@@ -11,7 +11,7 @@ headings below and are all included in 0.8.0.
 
 ## 0.23.1 — 2026-12-14
 
-Fragment links no longer land under the public bar in a viewport just over 24rem tall, where the bar was pinned before the root scroll padding applied.
+Fragment links no longer land under the public bar in a viewport just over 24rem tall, where the bar was pinned before the root scroll padding applied. The padding now follows the bar's own offset at fractional sizes too.
 
 ## 0.23.0 — 2026-12-14
 
