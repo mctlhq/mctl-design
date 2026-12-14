@@ -327,7 +327,7 @@ Add `mx-site` to the document root and resolve the saved light or dark theme
 on that element before paint. The host owns theme persistence, localized
 links, and any secondary product navigation. Use native auto popovers for
 the app directory and keep product controls out of the global bar.
-The bar sticks only in viewports at least 24rem tall. Fragment targets are
+The bar sticks only in viewports taller than 24rem. Fragment targets are
 offset by `scroll-padding-top` on the root element; if the bar wraps to more
 lines than the default allows for, set `--mx-scroll-pad` on the root.
 Follow the story's focus handlers. Close the picker on focus exit. When

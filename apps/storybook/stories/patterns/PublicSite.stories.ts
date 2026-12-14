@@ -5,8 +5,16 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref, nextTick, onMounted, onUnmounted } from 'vue';
 import '@mctlhq/css/ecosystem.css';
 
+function directoryMenu() {
+  return document.querySelector<HTMLElement>('.mx-head .mx-picker');
+}
+
 function focusDirectoryTrigger() {
-  const buttons = document.querySelectorAll<HTMLButtonElement>('[popovertarget="mx-apps"]');
+  const menu = directoryMenu();
+  if (!menu) return;
+  const buttons = document.querySelectorAll<HTMLButtonElement>(
+    `[popovertarget="${CSS.escape(menu.id)}"]`,
+  );
   Array.from(buttons)
     .find((button) => button.getClientRects().length)
     ?.focus();
@@ -26,22 +34,22 @@ function restoreHiddenControl(event: FocusEvent) {
 }
 
 function restoreDirectoryFocus(target: Element | null) {
-  const menu = document.getElementById('mx-apps');
+  const menu = directoryMenu();
   const open = menu?.hidePopover && menu.matches(':popover-open');
   const inside = open && menu.contains(target);
-  const trigger = target?.matches('.mx-head [popovertarget="mx-apps"]');
+  const trigger = target?.matches('.mx-head [popovertarget]');
   const hiddenLink = target?.matches('.mx-links > a') && !target.getClientRects().length;
   if (inside || trigger || hiddenLink) focusDirectoryTrigger();
 }
 
 function closeOnLayoutChange() {
-  const menu = document.getElementById('mx-apps');
+  const menu = directoryMenu();
   restoreDirectoryFocus(document.activeElement);
   if (menu?.hidePopover && menu.matches(':popover-open')) menu.hidePopover();
 }
 
 function dismissDirectory(event: FocusEvent) {
-  const menu = document.getElementById('mx-apps');
+  const menu = directoryMenu();
   const target = event.target;
   if (!menu?.hidePopover || !(target instanceof Element) || menu.contains(target)) return;
   if (target.getAttribute('popovertarget') === menu.id) return;
@@ -208,7 +216,18 @@ export const WithAccountAndLanguage: StoryObj = {
         theme.value = root.dataset.theme ?? 'light';
       });
       observer.observe(root, { attributeFilter: ['data-theme'] });
-      onUnmounted(() => observer.disconnect());
+      const layout = window.matchMedia('(max-width: 960px)');
+      onMounted(() => {
+        document.addEventListener('focusin', dismissDirectory);
+        document.addEventListener('focusout', restoreHiddenControl);
+        layout.addEventListener('change', closeOnLayoutChange);
+      });
+      onUnmounted(() => {
+        layout.removeEventListener('change', closeOnLayoutChange);
+        document.removeEventListener('focusin', dismissDirectory);
+        document.removeEventListener('focusout', restoreHiddenControl);
+        observer.disconnect();
+      });
       return { theme };
     },
     template: `

@@ -35,7 +35,7 @@
 :root:has(.mx-head) {
   scroll-padding-top: clamp(
     0px,
-    calc((100vh - 24rem) * 1000),
+    calc((100vh - 24rem - 1px) * 1000),
     var(--mx-scroll-pad, clamp(4.875rem, 50vh, 24.375rem))
   );
 }
@@ -79,11 +79,12 @@
 }
 .mx-head {
   /* The one sticky bar. It can wrap at any text scale, so it only sticks in
-     a viewport at least 24rem tall. Below that the large negative offset lets
-     it scroll away. Media queries cannot do this: their em ignores the
-     root font size. */
+     a viewport taller than 24rem. At exactly 24rem the difference is zero,
+     which would pin the bar and clear the fragment offset together. The
+     extra pixel makes that boundary scroll away. Media queries cannot do
+     this: their em ignores the root font size. */
   position: sticky;
-  top: min(0px, calc((100vh - 24rem) * 1000));
+  top: min(0px, calc((100vh - 24rem - 1px) * 1000));
   anchor-scope: --mx-invoker;
   z-index: 35;
   border-bottom: 1px solid var(--mx-line);

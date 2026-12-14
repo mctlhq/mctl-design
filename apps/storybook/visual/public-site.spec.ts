@@ -433,6 +433,18 @@ test('the bar scrolls away when large text leaves it no room', async ({ page }) 
   await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
 });
 
+test('a viewport exactly 24rem tall does not pin the bar over a fragment', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 480 });
+  await page.setContent(`<!doctype html><html class="mx-site" style="font-size:20px">
+    <body style="margin:0">${bar}${longPage}</body></html>`);
+  await useSheet(page);
+  await page.locator('main > a').click();
+  const header = (await page.locator('.mx-head').boundingBox())!;
+  const target = (await page.locator('#details').boundingBox())!;
+  expect(header.y + header.height).toBeLessThanOrEqual(target.y);
+  await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
+});
+
 test('a wrapper .mx-site keeps fragment targets below the sticky bar', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.setContent(`<!doctype html><html><body style="margin:0">
