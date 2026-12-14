@@ -172,10 +172,8 @@
   flex: 0 1 auto;
   max-width: min(12rem, 100%);
   min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  line-height: 1.2;
+  display: inline-block;
+  line-height: 44px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
