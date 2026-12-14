@@ -214,8 +214,13 @@ export const WithAccountAndLanguage: StoryObj = {
         <div class="mx-bar">
           <a class="mx-logo" href="https://mctl.ai/" aria-label="MCTL home"><span>M</span>CTL</a>
           <nav class="mx-links" aria-label="MCTL">
-            <a href="https://mctl.ai/platform/">Platform</a>
+            <button type="button" popovertarget="mx-apps-account" class="mx-wide">Apps <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div id="mx-apps-account" class="mx-picker" popover="auto">
+              <a href="https://tg.mctl.ai/">Telegram</a>
+              <div class="mx-more"><a href="https://mctl.ai/approach/">Approach</a> <a href="https://mctl.ai/platform/">Platform</a> <a href="https://docs.mctl.ai/">Docs</a></div>
+            </div>
             <a href="https://mctl.ai/approach/">Approach</a>
+            <a href="https://mctl.ai/platform/">Platform</a>
             <a href="https://docs.mctl.ai/">Docs</a>
           </nav>
           <div class="mx-tools">
@@ -229,6 +234,7 @@ export const WithAccountAndLanguage: StoryObj = {
               <button type="button" data-mx-theme="dark" :aria-pressed="theme === 'dark'" @click="theme = 'dark'" aria-label="Dark theme">Dark</button>
             </div>
           </div>
+          <button type="button" popovertarget="mx-apps-account" class="mx-menu" aria-label="MCTL menu"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
         </div>
       </header>
       <main style="width:var(--mx-width);margin:auto;padding:2rem 0">
