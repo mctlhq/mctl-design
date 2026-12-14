@@ -99,12 +99,16 @@ export const Ecosystem: StoryObj = {
     )
       throw new Error('Missing app directory');
     const link = menu.querySelector<HTMLElement>(':scope > a:not(.mx-fallback)')!;
-    const label = link.textContent;
+    const labelNode = Array.from(link.childNodes).find(
+      (node): node is Text => node.nodeType === Node.TEXT_NODE && Boolean(node.textContent?.trim()),
+    );
+    if (!labelNode) throw new Error('Missing app directory label');
+    const label = labelNode.textContent;
     try {
-      link.textContent = 'LongDestination'.repeat(8);
+      labelNode.textContent = 'LongDestination'.repeat(8);
       if (menu.scrollWidth > menu.clientWidth) throw new Error('App directory label clipped');
     } finally {
-      link.textContent = label;
+      labelNode.textContent = label;
       menu.hidePopover();
     }
     if (menu.matches(':popover-open')) throw new Error('App directory did not close');
