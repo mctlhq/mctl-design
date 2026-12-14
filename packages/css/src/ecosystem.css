@@ -140,17 +140,19 @@
 /* One account control in the bar. The name stays on one line.
    Product section links are not a second header; they sit in the page. */
 .mx-head .mx-account:not(:is(a, button, summary)) {
-  flex: none;
-  max-width: 12rem;
+  flex: 0 1 auto;
+  max-width: min(12rem, 100%);
   min-width: 0;
 }
 /* Direct child of .mx-tools — the usual `<a class="mx-account">` slot. */
 .mx-head .mx-tools > .mx-account:is(a, button, summary) {
   flex: 0 1 auto;
-  max-width: 12rem;
+  max-width: min(12rem, 100%);
   min-width: 0;
-  display: inline-block;
-  line-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -248,8 +250,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.15rem;
-  height: 2.15rem;
+  width: min(2.15rem, 15vw);
+  height: min(2.15rem, 15vw);
+  max-width: 2.15rem;
+  max-height: 2.15rem;
   border-radius: 10px;
   flex: none;
   color: var(--mx-hue);
