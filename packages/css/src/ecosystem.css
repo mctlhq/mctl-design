@@ -19,11 +19,14 @@
 }
 /* The document scrolls, so the offset goes on the root element even when
    .mx-site is a wrapper. Such hosts set --mx-scroll-pad on the root. It is
-   zero when the bar does not stick (see .mx-head). */
+   zero up to 24rem. Its threshold is deliberately one pixel lower than the
+   bar's (see .mx-head): a pinned bar must always have the full offset.
+   The large factor lets one pixel of viewport switch an offset of any
+   height; 1000 capped it at 1000px. */
 :root:has(.mx-head) {
   scroll-padding-top: clamp(
     0px,
-    calc((100vh - 24rem - 1px) * 1000),
+    calc((100vh - 24rem) * 1000000),
     var(--mx-scroll-pad, clamp(4.875rem, 50vh, 24.375rem))
   );
 }
@@ -61,7 +64,7 @@
      extra pixel makes that boundary scroll away. Media queries cannot do
      this: their em ignores the root font size. */
   position: sticky;
-  top: min(0px, calc((100vh - 24rem - 1px) * 1000));
+  top: min(0px, calc((100vh - 24rem - 1px) * 1000000));
   anchor-scope: --mx-invoker;
   z-index: 35;
   border-bottom: 1px solid var(--mx-line);

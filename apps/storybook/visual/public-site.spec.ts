@@ -338,6 +338,8 @@ test('a long account name stays on one line in the bar', async ({ page }) => {
     el.textContent = 'ashkovd-a-much-longer-account-name';
   });
   await expect(account).toHaveCSS('white-space', 'nowrap');
+  await expect(account).toHaveCSS('overflow', 'hidden');
+  await expect(account).toHaveCSS('text-overflow', 'ellipsis');
   const accountBox = await account.boundingBox();
   expect(accountBox).not.toBeNull();
   expect(accountBox!.width).toBeLessThanOrEqual(12 * 16 + 2);
@@ -444,6 +446,37 @@ test('a viewport exactly 24rem tall does not pin the bar over a fragment', async
   expect(header.y + header.height).toBeLessThanOrEqual(target.y);
   await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
 });
+
+// Both sides of the unstick threshold, and the threshold itself: 24rem is 480px.
+for (const height of [479, 480, 481, 482]) {
+  test(`a fragment stays clear of the bar in a ${height}px viewport`, async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height });
+    await page.setContent(`<!doctype html><html class="mx-site" style="font-size:20px">
+      <body style="margin:0">${bar}${longPage}</body></html>`);
+    await useSheet(page);
+    await page.locator('main > a').click();
+    const header = (await page.locator('.mx-head').boundingBox())!;
+    const target = (await page.locator('#details').boundingBox())!;
+    expect(header.y + header.height).toBeLessThanOrEqual(target.y);
+  });
+}
+
+// A 50px root puts 24rem at 1200px. A host's offset and bar can be taller
+// than 1000px, so one pixel of viewport must switch each of them fully.
+for (const height of [1200, 1201]) {
+  test(`a very tall wrapped bar never covers a fragment at ${height}px`, async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height });
+    await page.setContent(`<!doctype html>
+      <html class="mx-site" style="font-size:50px;--mx-scroll-pad:1050px">
+      <body style="margin:0">${bar}${longPage}</body></html>`);
+    await useSheet(page);
+    await page.addStyleTag({ content: '.mx-head{box-sizing:border-box;height:1050px}' });
+    await page.locator('main > a').click();
+    const header = (await page.locator('.mx-head').boundingBox())!;
+    const target = (await page.locator('#details').boundingBox())!;
+    expect(header.y + header.height).toBeLessThanOrEqual(target.y);
+  });
+}
 
 test('a wrapper .mx-site keeps fragment targets below the sticky bar', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
