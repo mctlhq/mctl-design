@@ -11,7 +11,7 @@ headings below and are all included in 0.8.0.
 
 ## 0.23.0 — 2026-12-14
 
-The public bar is sticky, with scroll padding so fragment links stay visible when the bar wraps. An account control in the bar keeps a long name on one line with ellipsis. The app menu can show the same colored marks as mctl.ai: `.mx-glyph` with `tg`, `alice`, `gm` or `academy`, using `--mx-blue`, `--mx-violet`, `--mx-amber` and `--mx-green`.
+The public bar is sticky in viewports at least 24rem tall and scrolls away below that. The document root gets scroll padding so fragment links stay visible; hosts with a wrapper `.mx-site` set `--mx-scroll-pad` on the root. An account control in the bar keeps a long name on one line with ellipsis. The app menu can show the same colored marks as mctl.ai: `.mx-glyph` with `tg`, `alice`, `gm` or `academy`, using `--mx-blue`, `--mx-violet`, `--mx-amber` and `--mx-green`.
 
 ## 0.22.0 — 2026-12-13
 

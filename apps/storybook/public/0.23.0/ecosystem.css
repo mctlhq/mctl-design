@@ -28,7 +28,16 @@
   --mx-scroll-pad: max(var(--mx-height), min(calc(var(--mx-height) * 5), 50vh));
   color-scheme: light;
   scrollbar-gutter: stable;
-  scroll-padding-top: var(--mx-scroll-pad);
+}
+/* The document scrolls, so the offset goes on the root element even when
+   .mx-site is a wrapper. Such hosts set --mx-scroll-pad on the root. It is
+   zero when the bar does not stick (see .mx-head). */
+:root:has(.mx-head) {
+  scroll-padding-top: clamp(
+    0px,
+    calc((100vh - 24rem) * 1000),
+    var(--mx-scroll-pad, clamp(4.875rem, 50vh, 24.375rem))
+  );
 }
 .mx-site[data-theme='dark'],
 .mx-site.dark:not([data-theme]),
@@ -69,9 +78,12 @@
   text-align: start;
 }
 .mx-head {
-  /* The one sticky bar. It can wrap at any text scale. */
+  /* The one sticky bar. It can wrap at any text scale, so it only sticks in
+     a viewport at least 24rem tall. Below that the large negative offset lets
+     it scroll away. Media queries cannot do this: their em ignores the
+     root font size. */
   position: sticky;
-  top: 0;
+  top: min(0px, calc((100vh - 24rem) * 1000));
   anchor-scope: --mx-invoker;
   z-index: 35;
   border-bottom: 1px solid var(--mx-line);
@@ -173,7 +185,8 @@
   max-width: min(12rem, 100%);
   min-width: 0;
   display: inline-block;
-  line-height: 44px;
+  /* Grows with the text, so large sizes do not clip accents or descenders. */
+  line-height: max(44px, 1.5em);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -456,6 +469,9 @@
     position: relative;
     top: auto;
   }
+  :root:has(.mx-head) {
+    scroll-padding-top: 0;
+  }
   .mx-bar,
   .mx-head .mx-links {
     display: flex;
@@ -485,6 +501,9 @@
   .mx-head {
     position: relative;
     top: auto;
+  }
+  :root:has(.mx-head) {
+    scroll-padding-top: 0;
   }
   .mx-head .mx-picker {
     inset-block-start: 4px;
