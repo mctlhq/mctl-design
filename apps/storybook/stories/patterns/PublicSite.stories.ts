@@ -154,7 +154,7 @@ export const Ecosystem: StoryObj = {
       <div id="mx-apps" class="mx-picker" popover="auto">
         <a href="https://tg.mctl.ai/"><span class="mx-glyph tg" aria-hidden="true"></span>Telegram</a>
 <a href="https://alice.mctl.ai/en/"><span class="mx-glyph alice" aria-hidden="true"></span>Alice</a>
-<a href="https://gm.mctl.ai/"><span class="mx-glyph gm" aria-hidden="true"></span>Job Feed</a>
+<a href="https://jf.mctl.ai/"><span class="mx-glyph gm" aria-hidden="true"></span>Job Feed</a>
 <a href="https://academy.mctl.ai/"><span class="mx-glyph academy" aria-hidden="true"></span>Academy</a>
 <div class="mx-more"><a href="https://mctl.ai/platform/">Platform</a> <a href="https://mctl.ai/approach/">Approach</a> <a href="https://docs.mctl.ai/">Docs</a></div>
       </div>
