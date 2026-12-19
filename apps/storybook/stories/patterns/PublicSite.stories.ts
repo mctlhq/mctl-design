@@ -158,7 +158,7 @@ export const Ecosystem: StoryObj = {
 <a href="https://academy.mctl.ai/"><span class="mx-glyph academy" aria-hidden="true"></span>Academy</a>
 <div class="mx-more"><a href="https://docs.mctl.ai/">Docs</a></div>
       </div>
-      <a href="https://mctl.ai/platform/">Platform</a> <a href="https://mctl.ai/approach/">Approach</a> <a href="https://docs.mctl.ai/">Docs</a>
+      <a href="https://docs.mctl.ai/">Docs</a>
     </nav>
     <div class="mx-tools">
       <div class="mx-switch" role="group" aria-label="Theme">
@@ -169,24 +169,28 @@ export const Ecosystem: StoryObj = {
         <button type="button" popovertarget="mx-apps" class="mx-menu" aria-label="MCTL menu"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
   </div>
 </header>
+  <div class="mx-sub">
+    <nav class="mx-sub-bar" aria-label="Service">
+      <a class="mx-sub-name" href="/">Service</a>
+      <div class="mx-sub-links">
+        <a href="/" aria-current="page">Setup</a>
+        <a href="/examples">Examples</a>
+      </div>
+      <a class="mx-button" href="/login">Sign in</a>
+    </nav>
+  </div>
       <main style="width:var(--mx-width);margin:auto;padding:3rem 0">
         <p style="color:var(--mx-accent);font-weight:600">MCTL Design System</p>
         <h1 style="font-size:clamp(2rem,6vw,4rem);letter-spacing:-.04em;line-height:1.1;margin:1rem 0;color:var(--mx-ink)">Public websites</h1>
         <p style="max-width:52ch;color:var(--mx-muted)">Use Space Grotesk for headings, Onest for text and Syne for the wordmark. Try both themes or open the app menu.</p>
       </main>
-      <div class="mx-note">
-        <p>Example disclaimer: an independent MCTL project, not affiliated with the services it connects to.</p>
-        <nav aria-label="Legal">
-          <a href="https://mctl.ai/privacy/">Privacy</a>
-          <a href="https://mctl.ai/contact/">Support</a>
-        </nav>
-      </div>
       <footer class="mx-foot">
-        <nav aria-label="MCTL footer">
+        <nav aria-label="Service links">
           <a href="https://github.com/mctlhq">GitHub</a>
-          <a href="https://mctl.ai/contact/">Contact</a>
+          <a href="https://mctl.ai/contact/">Support</a>
           <a href="https://mctl.ai/privacy/">Privacy</a>
         </nav>
+        <div class="mx-legal"><p>An independent MCTL project, not affiliated with the services it connects to.</p></div>
       </footer>
       </div>
     </div>
@@ -258,8 +262,6 @@ export const WithAccountAndLanguage: StoryObj = {
               <a href="https://tg.mctl.ai/">Telegram</a>
               <div class="mx-more"><a href="https://docs.mctl.ai/">Docs</a></div>
             </div>
-            <a href="https://mctl.ai/approach/">Approach</a>
-            <a href="https://mctl.ai/platform/">Platform</a>
             <a href="https://docs.mctl.ai/">Docs</a>
           </nav>
           <div class="mx-tools">
