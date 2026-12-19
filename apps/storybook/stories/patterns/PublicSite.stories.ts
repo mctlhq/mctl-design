@@ -172,7 +172,7 @@ export const Ecosystem: StoryObj = {
       <main style="width:var(--mx-width);margin:auto;padding:3rem 0">
         <p style="color:var(--mx-accent);font-weight:600">MCTL Design System</p>
         <h1 style="font-size:clamp(2rem,6vw,4rem);letter-spacing:-.04em;line-height:1.1;margin:1rem 0;color:var(--mx-ink)">Public websites</h1>
-        <p style="max-width:52ch;color:var(--mx-muted)">Use Syne for headings and body text, Onest for Cyrillic, and Syne at weight 720 for the wordmark. Try both themes or open the app menu.</p>
+        <p style="max-width:52ch;color:var(--mx-muted)">Use Space Grotesk for headings, Onest for text and Syne for the wordmark. Try both themes or open the app menu.</p>
       </main>
       <div class="mx-note">
         <p>Example disclaimer: an independent MCTL project, not affiliated with the services it connects to.</p>
