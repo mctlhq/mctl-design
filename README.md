@@ -322,7 +322,7 @@ Storybook for both themes and the complete scale.
 ## Public websites
 
 Use the **Patterns / Public Site** story as the markup reference. Import
-`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.25.0/ecosystem.css`.
+`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.26.0/ecosystem.css`.
 For same-origin deployments, vendor that file, both fonts (`syne-*`,
 `space-grotesk-*`) and their `*-OFL.txt` together from the same version. Syne is
 the wordmark, Space Grotesk the headings, Onest the rest; the host loads Onest.
@@ -334,6 +334,16 @@ the app directory and keep product controls out of the global bar.
 A product site adds one `.mx-sub` row under the bar: its name
 (`.mx-sub-name`), its sections (`.mx-sub-links`) and one `.mx-button`. The bar
 holds only what every site shares.
+A landing page opens with one `.mx-hero`: `.mx-hero-eyebrow`, `.mx-hero-title`
+(wrap the accented words in `em`), `.mx-hero-lead` and `.mx-hero-actions` with
+one `.mx-button` and any number of `.mx-button--quiet`, always in this order.
+Anything else (an endpoint, counts, small print) goes after the actions. Do not
+set sizes or spacing for these parts in the site.
+Below it, each `section` is an `.mx-section` with an `.mx-title` (a paragraph
+right after the title is its lead), `.mx-card` blocks and `.mx-label` captions.
+An address to copy is an `.mx-endpoint` with a `code` and a button. Usage
+figures are an `.mx-stats` line with the numbers in `b`. Links without a class,
+inline code and `pre` inside `main` need no class.
 The footer is one `.mx-foot`: a `nav` of the service's own links, always in the
 order GitHub, Support, Privacy, Terms, Security, then anything extra (a page the
 service lacks is skipped), and a one-sentence disclaimer in `.mx-legal`. No copyright line and no second footer row.

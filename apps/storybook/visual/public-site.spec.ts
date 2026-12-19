@@ -289,6 +289,68 @@ test('without popovers all destinations stay in the page and the tab order', asy
   await expectNoHorizontalScroll(page);
 });
 
+test('the first block keeps its size and spacing whatever the site styles', async ({ page }) => {
+  await page.setContent(`<!doctype html><html class="mx-site" lang="en"><style>
+      h1 { font: 700 20px serif; margin: 40px; } p { margin: 30px; font-size: 11px; }
+      .wrap { width: var(--mx-width); margin-inline: auto; }
+    </style><body style="margin:0"><section class="mx-hero wrap">
+      <p class="mx-hero-eyebrow">On the web</p>
+      <h1 class="mx-hero-title">IT jobs. <em>Matched.</em></h1>
+      <p class="mx-hero-lead">See why each role fits.</p>
+      <div class="mx-hero-actions"><a class="mx-button" href="/">Try</a><a class="mx-button mx-button--quiet" href="/">Match</a></div>
+    </section></body></html>`);
+  await useSheet(page);
+  const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+  for (const [width, left, top, title] of [
+    [1440, 140, 80, 64],
+    [390, 19.5, 40, 32],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    const parts = ['eyebrow', 'title', 'lead', 'actions'].map((part) => box(`.mx-hero-${part}`));
+    const [eyebrow, heading, lead, actions] = await Promise.all(parts);
+    for (const part of [eyebrow!, heading!, lead!, actions!]) expect(part.x).toBeCloseTo(left, 0);
+    expect(eyebrow!.y).toBeCloseTo(top, 0);
+    expect(heading!.y - eyebrow!.y - eyebrow!.height).toBeCloseTo(16, 0);
+    expect(lead!.y - heading!.y - heading!.height).toBeCloseTo(20, 0);
+    expect(actions!.y - lead!.y - lead!.height).toBeCloseTo(32, 0);
+    await expect(page.locator('.mx-hero-title')).toHaveCSS('font-size', `${title}px`);
+    const button = await box('.mx-hero-actions .mx-button');
+    expect(button.height).toBeCloseTo(44, 0);
+    if (width < 540) expect(button.width).toBeCloseTo(actions!.width, 0);
+    await expectNoHorizontalScroll(page);
+  }
+});
+
+test('page parts keep their look whatever the site styles', async ({ page }) => {
+  await page.setContent(`<!doctype html><html class="mx-site" lang="en"><style>
+      h2 { font: 700 13px serif; border-bottom: 1px solid; padding-bottom: 9px; } a { color: blue; }
+      code { font-size: 20px; } pre { padding: 0; } .mx-card { padding: 60px; }
+    </style><body><main>
+      <section class="mx-section"><h2 class="mx-title">Tools</h2><p>Lead with a <a href="/">link</a>.</p>
+      <div class="mx-card"><span class="mx-label">Read</span></div>
+      <div class="mx-endpoint"><code>https://academy.mctl.ai/mcp/me</code><button class="mx-button">Copy</button></div>
+      <pre><code>a long command that never wraps ${'x'.repeat(200)}</code></pre></section>
+    </main></body></html>`);
+  await useSheet(page);
+  const title = page.locator('.mx-title');
+  await expect(title).toHaveCSS('border-bottom-width', '0px');
+  for (const [width, size] of [
+    [1440, '32px'],
+    [390, '24px'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(title).toHaveCSS('font-size', size);
+    const address = (await page.locator('.mx-endpoint code').boundingBox())!;
+    expect(address.height).toBeLessThan(24);
+    const row = (await page.locator('.mx-endpoint').boundingBox())!;
+    expect(row.height).toBeCloseTo(44, 0);
+    await expectNoHorizontalScroll(page);
+  }
+  const ink = await title.evaluate((node) => getComputedStyle(node).color);
+  await expect(page.locator('p a')).toHaveCSS('color', ink);
+  await expect(page.locator('.mx-card')).toHaveCSS('border-radius', '8px');
+});
+
 test('tabbing out of the app directory uncovers the next page link', async ({ page }) => {
   await serveLocalFonts(page);
   await page.setViewportSize({ width: 320, height: 800 });

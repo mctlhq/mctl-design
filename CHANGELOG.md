@@ -9,6 +9,23 @@ packages are published to GitHub Packages when the version is tagged.
 goes from 0.5.0 straight to 0.8.0. Their changes are listed under their own
 headings below and are all included in 0.8.0.
 
+## 0.26.0 — 2026-12-19
+
+One first block and one set of page parts for every product site.
+
+### Added
+
+- `ecosystem.css`: `.mx-hero` with `.mx-hero-eyebrow`, `.mx-hero-title`, `.mx-hero-lead` and `.mx-hero-actions`. The four product sites each set their own sizes and spacing here, so the first screen moved between them. Buttons in the actions are 44px tall and take the full width up to 540px.
+- `ecosystem.css`: `.mx-section`, `.mx-title` and `.mx-label` for the sections under the first block, and `.mx-card`.
+- `ecosystem.css`: `.mx-endpoint`, an address with its copy button on one line at every width, and `.mx-stats`, one or two figures as a line of text.
+- `ecosystem.css`: links without a class, inline code and `pre` inside `main` of a `.mx-site` page look the same on every site.
+- `ecosystem.css`: `.mx-button--small` (36px), and disabled and `hidden` states for `.mx-button`.
+
+### Changed
+
+- `ecosystem.css`: `.mx-button` is 44px tall on a page. In the service row it stays 40px.
+- `ecosystem.css`: `.mx-site` sets the text font, page, text and line tokens of `mctl.css` to this sheet's palette, so a site that loads both needs no mapping. `MButton` takes the same font and corners there.
+
 ## 0.25.0 — 2026-12-19
 
 One service row and one footer for every product site.
