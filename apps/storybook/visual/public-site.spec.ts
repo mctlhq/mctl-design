@@ -300,12 +300,12 @@ test('tabbing out of the app directory uncovers the next page link', async ({ pa
       (window as unknown as { __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } } })
         .__STORYBOOK_PREVIEW__?.currentRender?.phase === 'finished',
   );
-  await page.locator('main').evaluate((main) => {
+  await page.locator('.mx-head').evaluate((head) => {
     const link = document.createElement('a');
     link.href = '#content';
     link.textContent = 'Next page';
     link.style.cssText = 'position: fixed; top: 100px; left: 100px';
-    main.prepend(link);
+    head.after(link);
   });
   const trigger = page.locator('.mx-menu');
   await trigger.focus();
