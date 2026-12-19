@@ -179,10 +179,24 @@ export const Ecosystem: StoryObj = {
       <a class="mx-button" href="/login">Sign in</a>
     </nav>
   </div>
-      <main style="width:var(--mx-width);margin:auto;padding:3rem 0">
-        <p style="color:var(--mx-accent);font-weight:600">MCTL Design System</p>
-        <h1 style="font-size:clamp(2rem,6vw,4rem);letter-spacing:-.04em;line-height:1.1;margin:1rem 0;color:var(--mx-ink)">Public websites</h1>
-        <p style="max-width:52ch;color:var(--mx-muted)">Use Space Grotesk for headings, Onest for text and Syne for the wordmark. Try both themes or open the app menu.</p>
+      <main style="width:var(--mx-width);margin:0 auto auto">
+        <section class="mx-hero">
+          <p class="mx-hero-eyebrow">MCTL Design System</p>
+          <h1 class="mx-hero-title">Public <em>websites</em></h1>
+          <p class="mx-hero-lead">Use Space Grotesk for headings, Onest for text and Syne for the wordmark. Try both themes or open the app menu.</p>
+          <div class="mx-hero-actions">
+            <a class="mx-button" href="/setup">Get started</a>
+            <a class="mx-button mx-button--quiet" href="/examples">See examples</a>
+          </div>
+          <p class="mx-stats"><span><b>57k</b> tool calls in the last 90 days</span></p>
+        </section>
+        <section class="mx-section">
+          <h2 class="mx-title">Connect</h2>
+          <p>Paste the address into your assistant, or read the <a href="/docs">setup guide</a>.</p>
+          <div class="mx-endpoint"><code>https://tg.mctl.ai/mcp</code><button type="button" class="mx-button">Copy</button></div>
+          <pre><code>claude mcp add --transport http mctl https://tg.mctl.ai/mcp</code></pre>
+          <div class="mx-card"><span class="mx-label">Summarize</span><p>What did I miss in my chats today?</p></div>
+        </section>
       </main>
       <footer class="mx-foot">
         <nav aria-label="Service links">
