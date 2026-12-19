@@ -351,6 +351,28 @@ test('page parts keep their look whatever the site styles', async ({ page }) => 
   await expect(page.locator('.mx-card')).toHaveCSS('border-radius', '8px');
 });
 
+test('small, disabled and hidden buttons keep their state', async ({ page }) => {
+  await page.setContent(`<!doctype html><html class="mx-site" lang="en"><body><main>
+      <a class="mx-button mx-button--small" id="small" href="/">Open</a>
+      <button class="mx-button" id="off" disabled>Save</button>
+      <a class="mx-button" id="link" aria-disabled="true">Save</a>
+      <button class="mx-button" id="gone" hidden>Gone</button>
+    </main></body></html>`);
+  await useSheet(page);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.locator('#small')).toHaveCSS('font-size', '13.6px');
+    await expect(page.locator('#small')).toHaveCSS('padding-left', '12.8px');
+    expect((await page.locator('#small').boundingBox())!.height).toBeCloseTo(36, 0);
+  }
+  for (const id of ['#off', '#link']) {
+    await page.locator(id).hover({ force: true });
+    await expect(page.locator(id)).toHaveCSS('opacity', '0.5');
+    await expect(page.locator(id)).toHaveCSS('filter', 'none');
+  }
+  await expect(page.locator('#gone')).toBeHidden();
+});
+
 test('tabbing out of the app directory uncovers the next page link', async ({ page }) => {
   await serveLocalFonts(page);
   await page.setViewportSize({ width: 320, height: 800 });
