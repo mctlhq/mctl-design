@@ -301,11 +301,14 @@ test('the first block keeps its size and spacing whatever the site styles', asyn
     </section></body></html>`);
   await useSheet(page);
   const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
-  for (const [width, left, top, title] of [
-    [1440, 140, 80, 64],
-    [390, 19.5, 40, 32],
+  for (const [width, top, title] of [
+    [1440, 80, 64],
+    [390, 40, 32],
   ] as const) {
     await page.setViewportSize({ width, height: 800 });
+    // Centered in what a classic scrollbar leaves, which is not the viewport.
+    const available = await page.evaluate(() => document.documentElement.clientWidth);
+    const left = (available - Math.min(1160, available * 0.9)) / 2;
     const parts = ['eyebrow', 'title', 'lead', 'actions'].map((part) => box(`.mx-hero-${part}`));
     const [eyebrow, heading, lead, actions] = await Promise.all(parts);
     for (const part of [eyebrow!, heading!, lead!, actions!]) expect(part.x).toBeCloseTo(left, 0);

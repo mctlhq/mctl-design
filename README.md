@@ -343,7 +343,8 @@ Below it, each `section` is an `.mx-section` with an `.mx-title` (a paragraph
 right after the title is its lead), `.mx-card` blocks and `.mx-label` captions.
 An address to copy is an `.mx-endpoint` with a `code` and a button. Usage
 figures are an `.mx-stats` line with the numbers in `b`. Links without a class,
-inline code and `pre` inside `main` need no class.
+inline code and `pre` inside `main` need no class. A link that looks disabled
+needs `aria-disabled="true"` and no `href`: the style alone leaves it working.
 The footer is one `.mx-foot`: a `nav` of the service's own links, always in the
 order GitHub, Support, Privacy, Terms, Security, then anything extra (a page the
 service lacks is skipped), and a one-sentence disclaimer in `.mx-legal`. No copyright line and no second footer row.
