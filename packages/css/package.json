@@ -1,6 +1,6 @@
 {
   "name": "@mctlhq/css",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "description": "MCTL CSS — theme variables, global styles, prose styles, Tailwind preset",
   "license": "Apache-2.0",
   "type": "module",
@@ -10,7 +10,10 @@
     "./prose.css": "./dist/prose.css",
     "./syne-latin-wght-normal.woff2": "./dist/syne-latin-wght-normal.woff2",
     "./syne-OFL.txt": "./dist/syne-OFL.txt",
+    "./space-grotesk-latin-wght-normal.woff2": "./dist/space-grotesk-latin-wght-normal.woff2",
+    "./space-grotesk-OFL.txt": "./dist/space-grotesk-OFL.txt",
     "./ecosystem.css": "./dist/ecosystem.css",
+    "./public.css": "./dist/public.css",
     "./site.css": "./dist/site.css",
     "./telegram.css": "./dist/telegram.css",
     "./tailwind.css": "./dist/tailwind.css",

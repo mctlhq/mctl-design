@@ -30,3 +30,21 @@ export const publicSitePalette = {
     green: '#5cd3b4',
   },
 } as const;
+
+// Living public chrome of mctl.ai. Independent of publicSitePalette, which
+// still paints the previous mx-* shell. The CSS build emits these values
+// into public.css. Product accents match the mctl.ai day timeline.
+export const publicChromePalette = {
+  night: '#0b0c0e',
+  ivory: '#f8f6f0',
+  ash: '#adafb4',
+  footer: '#dddfdf',
+  ink: '#10131a',
+  products: {
+    telegram: '#70beff',
+    alice: '#ba9aff',
+    jobfeed: '#ffb665',
+    academy: '#77dabd',
+    glovo: '#ffc04c',
+  },
+} as const;

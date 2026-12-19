@@ -9,6 +9,20 @@ packages are published to GitHub Packages when the version is tagged.
 goes from 0.5.0 straight to 0.8.0. Their changes are listed under their own
 headings below and are all included in 0.8.0.
 
+## 0.25.0 — 2026-12-19
+
+The living mctl.ai chrome becomes the shared public shell: Syne wordmark, Space Grotesk headings, one All apps bar and the hub footer.
+
+### Added
+
+- `public.css`: `.day-head`, `.day-footer`, `.day-logo`, `.connect-link`, language and account slots, `.day-note`, `.page-sections` and `.day-primary`. Product accents come from `data-product`.
+- Space Grotesk, served beside Syne from the versioned CDN directory.
+- `publicChromePalette` in `@mctlhq/tokens`.
+
+### Changed
+
+- Public sites pin `public.css` from 0.25.0. `ecosystem.css` stays available for pages that have not moved yet.
+
 ## 0.24.0 — 2026-12-14
 
 Shared small print for the public sites, and a system theme that needs no script.

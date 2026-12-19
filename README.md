@@ -321,6 +321,21 @@ Storybook for both themes and the complete scale.
 
 ## Public websites
 
+Use the **Patterns / Public Chrome** story as the markup reference. Import
+`@mctlhq/css/public.css` or pin `https://ui.mctl.ai/0.25.0/public.css`.
+Vendor that file with `syne-latin-wght-normal.woff2`, `syne-OFL.txt`,
+`space-grotesk-latin-wght-normal.woff2` and `space-grotesk-OFL.txt` from the
+same version. Provide Onest for body text and Cyrillic. Put `day-site` on
+the document and, on a product page, `data-product` (`telegram`, `alice`,
+`jobfeed`, `academy`). The bar is `.day-head`: wordmark, optional language
+or account slot, and **All apps** to `https://mctl.ai/#apps`. Product
+section links sit in `.page-sections` under the title. The footer is
+`.day-footer` with Contact and Privacy. A disclaimer goes in `.day-note`.
+The older **Patterns / Public Site** story and `ecosystem.css` remain for
+pages that have not moved.
+
+The previous public shell is still documented below.
+
 Use the **Patterns / Public Site** story as the markup reference. Import
 `@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.24.0/ecosystem.css`.
 For same-origin deployments, vendor that file, `syne-latin-wght-normal.woff2`

@@ -1,0 +1,313 @@
+/* @mctlhq/css 0.25.0 — public.css. */
+/* Public chrome of mctl.ai. Independent of the mx-* ecosystem shell.
+   Host provides Onest for body and Cyrillic. Keep this file beside Syne
+   and Space Grotesk. */
+@font-face {
+  font-family: Syne;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('./syne-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('./space-grotesk-latin-wght-normal.woff2') format('woff2');
+}
+:root:has(.day-head),
+.day-site {
+  --day-night: #0b0c0e;
+  --day-ivory: #f8f6f0;
+  --day-ash: #adafb4;
+  --day-footer: #dddfdf;
+  --day-ink: #10131a;
+  --day-telegram: #70beff;
+  --day-alice: #ba9aff;
+  --day-jobfeed: #ffb665;
+  --day-academy: #77dabd;
+  --day-glovo: #ffc04c;
+  --day-bar-height: 94px;
+  --day-width: min(87%, 1540px);
+  --day-body: 'Onest', system-ui, sans-serif;
+  --day-story: 'Space Grotesk', 'Onest', sans-serif;
+  --day-logo: Syne, sans-serif;
+  --ember: var(--day-ivory);
+  --night: var(--day-night);
+  --ivory: var(--day-ivory);
+  --ash: var(--day-ash);
+  --rule: #ffffff2b;
+  color-scheme: dark;
+}
+/* Product accents sit on the page root. Nested .day-site must not reset
+   --app-color, or a data-product on <html> never reaches the button.
+   LightningCSS also folds :root:has(.day-head) with .day-site, which
+   raises that block above a bare [data-product] attribute selector. */
+:root[data-product='telegram'],
+.day-site[data-product='telegram'],
+[data-product='telegram'] {
+  --app-color: var(--day-telegram);
+}
+:root[data-product='alice'],
+.day-site[data-product='alice'],
+[data-product='alice'] {
+  --app-color: var(--day-alice);
+}
+:root[data-product='jobfeed'],
+.day-site[data-product='jobfeed'],
+[data-product='jobfeed'] {
+  --app-color: var(--day-jobfeed);
+}
+:root[data-product='academy'],
+.day-site[data-product='academy'],
+[data-product='academy'] {
+  --app-color: var(--day-academy);
+}
+:root[data-product='glovo'],
+.day-site[data-product='glovo'],
+[data-product='glovo'] {
+  --app-color: var(--day-glovo);
+}
+.day-site {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--day-night);
+  color: var(--day-ivory);
+  font-family: var(--day-body);
+  -webkit-font-smoothing: antialiased;
+}
+.day-site :is(h1, h2, h3) {
+  font-family: var(--day-story);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.day-wrap {
+  width: var(--day-width);
+  margin-inline: auto;
+}
+.day-head,
+.day-footer {
+  background: var(--day-night);
+  color: var(--day-ivory);
+}
+.day-head .day-wrap,
+.day-footer .day-wrap,
+.day-footer nav,
+.day-tools,
+.connect-link {
+  display: flex;
+  align-items: center;
+}
+.day-head {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+.day-head .day-wrap,
+.day-footer .day-wrap {
+  height: var(--day-bar-height);
+  justify-content: space-between;
+  gap: 16px;
+}
+.day-logo {
+  font: 760 1.58rem/1 var(--day-logo);
+  letter-spacing: 0.02em;
+  color: inherit;
+  text-decoration: none;
+  flex: none;
+}
+.day-logo span {
+  color: var(--ember);
+}
+.day-tools {
+  margin-inline-start: auto;
+  gap: 12px;
+  min-width: 0;
+}
+.day-account {
+  max-width: min(12rem, 100%);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+  text-decoration: none;
+}
+.day-lang {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: #ffffff12;
+}
+.day-lang :is(a, button) {
+  min-width: 2.45rem;
+  min-height: 2.375rem;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--day-ash);
+  font: 600 0.875rem/1 var(--day-body);
+  cursor: pointer;
+}
+.day-lang :is([aria-pressed='true'], [aria-current='page']) {
+  background: #ffffff18;
+  color: var(--day-ivory);
+}
+.day-footer {
+  border-top: 1px solid var(--rule);
+}
+.day-footer nav {
+  gap: clamp(22px, 3vw, 58px);
+  font-size: 0.97rem;
+  color: var(--day-footer);
+}
+.day-head a,
+.day-footer a,
+.day-tools :is(a, button) {
+  color: inherit;
+  text-decoration: none;
+}
+.day-head a:hover,
+.day-footer a:hover,
+.day-tools :is(a, button):hover {
+  color: var(--ember);
+}
+.day-footer nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.day-head :focus-visible,
+.day-footer :focus-visible,
+.day-tools :focus-visible,
+.day-note :focus-visible,
+.page-sections :focus-visible {
+  outline: 2px solid var(--day-ivory);
+  outline-offset: 2px;
+}
+.connect-link {
+  border-radius: 40px;
+  gap: 16px;
+  font-size: 0.96rem;
+  font-weight: 550;
+  line-height: 1.2;
+  padding: 0 23px;
+  min-height: 49px;
+  width: fit-content;
+  justify-content: center;
+  border: 1px solid #ffffff65;
+  background: #11121668;
+  color: inherit;
+  text-decoration: none;
+  flex: none;
+}
+.connect-link:hover {
+  border-color: var(--day-ivory);
+  background: #ffffff12;
+  color: var(--day-ivory);
+}
+.connect-link .day-arrow {
+  font-size: 1.22rem;
+}
+.day-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 49px;
+  padding: 0 23px;
+  border: 0;
+  border-radius: 40px;
+  background: var(--app-color, var(--day-ivory));
+  color: var(--day-ink);
+  font: 550 0.96rem/1.2 var(--day-body);
+  text-decoration: none;
+}
+.day-note {
+  width: var(--day-width);
+  margin-inline: auto;
+  padding: 1.5rem 0 0.75rem;
+  color: var(--day-ash);
+  font: 440 0.8125rem/1.5 var(--day-body);
+}
+.day-note p {
+  max-width: 70ch;
+  margin: 0;
+}
+.day-note nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+}
+.day-note a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+}
+.page-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 0.75rem 0 0;
+}
+.page-sections a {
+  color: var(--day-ash);
+  text-decoration: none;
+}
+.page-sections a:hover,
+.page-sections a[aria-current='page'] {
+  color: var(--day-ivory);
+}
+.page-sections a[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 0.28em;
+}
+@media (max-width: 960px) {
+  :root:has(.day-head),
+  .day-site {
+    --day-width: 90%;
+  }
+  .day-head .day-wrap {
+    height: 75px;
+  }
+  .day-footer nav {
+    gap: 18px;
+    font-size: 0.9rem;
+  }
+  .connect-link,
+  .day-primary {
+    font-size: 0.89rem;
+    padding: 0 18px;
+    min-height: 46px;
+  }
+}
+@media (max-width: 730px) {
+  .day-logo {
+    font-size: 1.23rem;
+  }
+  .connect-link {
+    margin-left: auto;
+    gap: 6px;
+    padding: 0 14px;
+    font-size: 0.84rem;
+    min-height: 40px;
+  }
+  .day-footer .day-wrap {
+    height: auto;
+    padding-block: 2.3rem;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+  .day-footer nav {
+    flex-wrap: wrap;
+  }
+  .day-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

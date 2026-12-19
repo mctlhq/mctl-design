@@ -23,12 +23,19 @@ import { readFileSync } from 'node:fs';
 
 let tokens;
 let publicSitePalette;
+let publicChromePalette;
 let telegramPalette;
 let telegramTextMix;
 let telegramButtonMix;
 try {
-  ({ tokens, publicSitePalette, telegramPalette, telegramTextMix, telegramButtonMix } =
-    await import('../packages/tokens/dist/index.js'));
+  ({
+    tokens,
+    publicSitePalette,
+    publicChromePalette,
+    telegramPalette,
+    telegramTextMix,
+    telegramButtonMix,
+  } = await import('../packages/tokens/dist/index.js'));
 } catch (error) {
   if (error?.code !== 'ERR_MODULE_NOT_FOUND') throw error;
   console.error('check-contrast: packages/tokens/dist is missing -- run `pnpm build` first.');
@@ -333,6 +340,17 @@ for (const theme of ['light', 'dark']) {
       add(`website ${theme} ${ink} on ${surface}`, colors[ink], colors[surface]);
     }
   }
+}
+
+// Living public chrome of mctl.ai: ivory and ash text on night, and each
+// product accent as a primary-button fill with dark ink on top.
+if (!publicChromePalette) throw new Error('Missing public chrome palette');
+add('chrome ivory on night', publicChromePalette.ivory, publicChromePalette.night);
+add('chrome ash on night', publicChromePalette.ash, publicChromePalette.night);
+add('chrome footer on night', publicChromePalette.footer, publicChromePalette.night);
+for (const [product, color] of Object.entries(publicChromePalette.products)) {
+  add(`chrome ${product} on night`, color, publicChromePalette.night);
+  add(`chrome ink on ${product}`, publicChromePalette.ink, color);
 }
 
 // label -> the ratio it measures today. A known pair may not get worse.

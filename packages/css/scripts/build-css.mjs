@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, copyFileSync, existsSync, mkdirSync } from
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { tokens, publicSitePalette } from '@mctlhq/tokens';
+import { tokens, publicSitePalette, publicChromePalette } from '@mctlhq/tokens';
 import { tailwindV4Css } from './tailwind-v4.mjs';
 
 const pkgRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -48,8 +48,35 @@ writeFileSync(join(dist, 'theme.css'), themeCss);
 // telegram.css is here too even though nothing copies it to the CDN: it is a
 // public export and mctl-telegram vendors it by hand, so it is the sheet where
 // "taken from which version" is asked soonest.
-for (const name of ['global.css', 'prose.css', 'site.css', 'ecosystem.css', 'telegram.css']) {
+for (const name of [
+  'global.css',
+  'prose.css',
+  'site.css',
+  'ecosystem.css',
+  'public.css',
+  'telegram.css',
+]) {
   let body = readFileSync(join(src, name), 'utf8');
+  if (name === 'public.css') {
+    const marker = '/* @public-chrome */';
+    if (body.split(marker).length !== 2) throw new Error('Expected one ' + marker);
+    const hex = (role, value) => {
+      if (!/^#[a-f0-9]{6}$/i.test(value)) throw new Error('Invalid public chrome color: ' + role);
+      return value;
+    };
+    const rules = [
+      `--day-night: ${hex('night', publicChromePalette.night)};`,
+      `--day-ivory: ${hex('ivory', publicChromePalette.ivory)};`,
+      `--day-ash: ${hex('ash', publicChromePalette.ash)};`,
+      `--day-footer: ${hex('footer', publicChromePalette.footer)};`,
+      `--day-ink: ${hex('ink', publicChromePalette.ink)};`,
+      ...Object.entries(publicChromePalette.products).map(
+        ([role, value]) => `--day-${role}: ${hex(role, value)};`,
+      ),
+    ];
+    const indent = body.split(marker)[0].match(/ *$/)[0];
+    body = body.replace(marker, rules.join('\n' + indent));
+  }
   if (name === 'ecosystem.css') {
     for (const [slot, theme] of [
       ['light', 'light'],
@@ -70,8 +97,14 @@ for (const name of ['global.css', 'prose.css', 'site.css', 'ecosystem.css', 'tel
   writeFileSync(join(dist, name), `/* @mctlhq/css ${version} — ${name}. */\n${body}`);
 }
 
-const publicKit = ['ecosystem.css', 'syne-latin-wght-normal.woff2', 'syne-OFL.txt'];
-for (const name of publicKit.slice(1)) copyFileSync(join(src, name), join(dist, name));
+const publicFonts = [
+  'syne-latin-wght-normal.woff2',
+  'syne-OFL.txt',
+  'space-grotesk-latin-wght-normal.woff2',
+  'space-grotesk-OFL.txt',
+];
+const publicKit = ['ecosystem.css', 'public.css', ...publicFonts];
+for (const name of publicFonts) copyFileSync(join(src, name), join(dist, name));
 writeFileSync(join(dist, 'tailwind.css'), tailwindV4Css(tokens, version));
 
 console.log(
