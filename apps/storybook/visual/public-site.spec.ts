@@ -306,8 +306,9 @@ test('the first block keeps its size and spacing whatever the site styles', asyn
     [390, 40, 32],
   ] as const) {
     await page.setViewportSize({ width, height: 800 });
-    // Centered in what a classic scrollbar leaves, which is not the viewport.
-    const available = await page.evaluate(() => document.documentElement.clientWidth);
+    // Centered in the body: on Linux the reserved scrollbar gutter narrows it,
+    // while the viewport and the root's clientWidth keep the full width.
+    const available = (await box('body')).width;
     const left = (available - Math.min(1160, available * 0.9)) / 2;
     const parts = ['eyebrow', 'title', 'lead', 'actions'].map((part) => box(`.mx-hero-${part}`));
     const [eyebrow, heading, lead, actions] = await Promise.all(parts);
