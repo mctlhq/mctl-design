@@ -105,7 +105,8 @@ for (const theme of ['light', 'dark'] as const) {
 test('the footer links are one left group with 48px targets at every width', async ({ page }) => {
   const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
   for (const copyright of ['', '<small>© 2026 MCTL</small>']) {
-    // "X" is narrower than a target, so only min-width can make it pass.
+    // "X" is narrower than a target: its box stays as wide as the word, so the
+    // gaps look even, and ::after widens only the target.
     await page.setContent(`<!doctype html><html class="mx-site"><body style="margin:0">
       <div class="mx-note"><p>${'Disclaimer text. '.repeat(20)}</p>
         <nav aria-label="Legal"><a href="/">Privacy</a><a href="/">Terms</a></nav></div>
@@ -124,7 +125,6 @@ test('the footer links are one left group with 48px targets at every width', asy
         links.push((await link.boundingBox())!);
       }
       for (const [i, link] of links.entries()) {
-        expect(link.width).toBeGreaterThanOrEqual(48);
         expect(link.height).toBeGreaterThanOrEqual(48);
         const prev = links[i - 1];
         if (!prev) continue;
@@ -132,6 +132,12 @@ test('the footer links are one left group with 48px targets at every width', asy
         expect(link.x - (prev.x + prev.width)).toBeCloseTo(28, 0);
       }
       expect(links[0]!.x).toBeCloseTo(nav!.x, 0);
+      for (const link of await page.locator('.mx-foot nav a').all()) {
+        const target = await link.evaluate((el) =>
+          parseFloat(getComputedStyle(el, '::after').width),
+        );
+        expect(target).toBeGreaterThanOrEqual(47.9);
+      }
       await expect(page.locator('.mx-foot nav')).toHaveCSS('margin-left', '0px');
       await expect(page.locator('.mx-foot nav')).toHaveCSS('margin-right', '0px');
       await expect(page.locator('.mx-foot nav')).toHaveCSS('column-gap', '28px');
@@ -155,6 +161,74 @@ test('the footer links are one left group with 48px targets at every width', asy
       await expectNoHorizontalScroll(page);
     }
   }
+});
+
+test('on small screens the directory opens under Menu, on the right edge', async ({ page }) => {
+  await page.setContent(`<!doctype html><html class="mx-site"><body style="margin:0">
+    <header class="mx-head"><div class="mx-bar"><a class="mx-logo" href="/">MCTL</a>
+      <nav class="mx-links"><div id="m" class="mx-picker" popover="auto">
+        <a href="/">Telegram</a><a href="/">Alice</a><a href="/">Job Feed</a><a href="/">Academy</a></div></nav>
+      <button type="button" popovertarget="m" class="mx-menu">=</button></div></header></body></html>`);
+  await useSheet(page);
+  for (const width of [320, 411, 820, 960]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.locator('.mx-menu').click();
+    const [bar, trigger, menu] = await Promise.all(
+      ['.mx-bar', '.mx-menu', '.mx-picker'].map(
+        async (s) => (await page.locator(s).boundingBox())!,
+      ),
+    );
+    expect(menu!.x + menu!.width).toBeCloseTo(bar!.x + bar!.width, 0);
+    expect(menu!.y - (trigger!.y + trigger!.height)).toBeCloseTo(8, 0);
+    expect(menu!.x).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('the bar is lower on low screens and full height on the rest', async ({ page }) => {
+  await page.setContent(`<!doctype html><html class="mx-site"><body style="margin:0">
+    <header class="mx-head"><div class="mx-bar"><a class="mx-logo" href="/">MCTL</a>
+      <button type="button" class="mx-menu">=</button></div></header></body></html>`);
+  await useSheet(page);
+  for (const [width, height, bar] of [
+    [1440, 850, 78],
+    [1440, 640, 54],
+    [900, 900, 68],
+    [411, 800, 66.4],
+    [390, 660, 57.42],
+    [390, 500, 52],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    expect((await page.locator('.mx-bar').boundingBox())!.height).toBeCloseTo(bar, 1);
+  }
+});
+
+test("the service row keeps one line, one height and the bar's edges", async ({ page }) => {
+  await page.setContent(`<!doctype html><html class="mx-site" lang="en"><body style="margin:0">
+    <header class="mx-head"><div class="mx-bar"><a class="mx-logo" href="/">MCTL</a></div></header>
+    <div class="mx-sub"><nav class="mx-sub-bar" aria-label="Service">
+      <a class="mx-sub-name" href="/">Service</a>
+      <div class="mx-sub-links"><a href="/" aria-current="page">Setup</a><a href="/">Examples</a><a href="/">Access</a></div>
+      <a class="mx-button" href="/"><span class="mx-long">Sign in with Google</span><span class="mx-short">Sign in</span></a>
+    </nav></div></body></html>`);
+  await useSheet(page);
+  const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+  for (const width of [320, 390, 760, 761, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [bar, row, name, link, button] = await Promise.all(
+      ['.mx-bar', '.mx-sub-bar', '.mx-sub-name', '.mx-sub-links a', '.mx-button'].map(box),
+    );
+    expect([row!.x, row!.width, row!.height]).toEqual([bar!.x, bar!.width, 60]);
+    expect(name!.x).toBeCloseTo(row!.x, 0);
+    expect(button!.x + button!.width).toBeCloseTo(row!.x + row!.width, 0);
+    for (const item of [name!, link!, button!]) {
+      expect(item.y + item.height / 2).toBeCloseTo(row!.y + 30, 0);
+    }
+    await expect(page.locator('.mx-long')).toBeVisible({ visible: width > 760 });
+    await expectNoHorizontalScroll(page);
+  }
+  await expect(page.locator('.mx-sub-name')).toHaveCSS('font-family', /^Onest/);
+  await expect(page.locator('.mx-logo')).toHaveCSS('font-family', /^Syne/);
 });
 
 test('with no data-theme the public palette follows the system, live', async ({ page }) => {
@@ -239,7 +313,7 @@ test('tabbing out of the app directory uncovers the next page link', async ({ pa
   const menu = page.locator('.mx-picker');
   await expect(menu).toBeVisible();
   const links = menu.locator('a:visible');
-  await expect(links).toHaveCount(7);
+  await expect(links).toHaveCount(5);
   for (const link of await links.all()) {
     await page.keyboard.press('Tab');
     await expect(link).toBeFocused();
@@ -307,7 +381,11 @@ test('wrapped navigation cannot hide fragments or cover either trigger', async (
       await expect(page.locator('.mx-picker')).toBeInViewport({ ratio: 1 });
       const panel = (await page.locator('.mx-picker').boundingBox())!;
       const button = (await trigger.boundingBox())!;
-      expect(panel.x + panel.width <= button.x || button.x + button.width <= panel.x).toBe(true);
+      expect(
+        panel.x + panel.width <= button.x ||
+          button.x + button.width <= panel.x ||
+          button.y + button.height <= panel.y,
+      ).toBe(true);
       await trigger.click({ trial: true, timeout: 2000 });
       await page.keyboard.press('Tab');
       const first = page.getByRole('link', { name: 'App', exact: true });
@@ -484,7 +562,7 @@ test('the story closes an open directory and restores keyboard focus on a layout
   await resize(640);
   await expect(button).toBeFocused();
   await page.keyboard.press('Enter');
-  for (let i = 0; i < 7; i++) await page.keyboard.press('Tab');
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Tab');
   await expect(menu.locator('.mx-more a').last()).toBeFocused();
   await resize(1200);
   await expect(menu).toBeHidden();

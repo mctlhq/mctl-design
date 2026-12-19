@@ -70,7 +70,13 @@ for (const name of ['global.css', 'prose.css', 'site.css', 'ecosystem.css', 'tel
   writeFileSync(join(dist, name), `/* @mctlhq/css ${version} — ${name}. */\n${body}`);
 }
 
-const publicKit = ['ecosystem.css', 'syne-latin-wght-normal.woff2', 'syne-OFL.txt'];
+const publicKit = [
+  'ecosystem.css',
+  'syne-latin-wght-normal.woff2',
+  'syne-OFL.txt',
+  'space-grotesk-latin-wght-normal.woff2',
+  'space-grotesk-OFL.txt',
+];
 for (const name of publicKit.slice(1)) copyFileSync(join(src, name), join(dist, name));
 writeFileSync(join(dist, 'tailwind.css'), tailwindV4Css(tokens, version));
 

@@ -322,17 +322,21 @@ Storybook for both themes and the complete scale.
 ## Public websites
 
 Use the **Patterns / Public Site** story as the markup reference. Import
-`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.24.0/ecosystem.css`.
-For same-origin deployments, vendor that file, `syne-latin-wght-normal.woff2`
-and `syne-OFL.txt` together from the same version. Provide Onest for Cyrillic.
+`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.25.0/ecosystem.css`.
+For same-origin deployments, vendor that file, both fonts (`syne-*`,
+`space-grotesk-*`) and their `*-OFL.txt` together from the same version. Syne is
+the wordmark, Space Grotesk the headings, Onest the rest; the host loads Onest.
 Add `mx-site` to the document root. From 0.24.0 the theme follows the system
 with no script; a site with its own theme choice sets `data-theme` on that
 element before paint and owns its persistence. The host also owns localized
 links and any secondary product navigation. Use native auto popovers for
 the app directory and keep product controls out of the global bar.
-The footer is `.mx-foot` with a `nav` of GitHub, Contact and Privacy, and no
-copyright line. A disclaimer goes right above it in `.mx-note`: paragraphs,
-then an optional `nav` of small links.
+A product site adds one `.mx-sub` row under the bar: its name
+(`.mx-sub-name`), its sections (`.mx-sub-links`) and one `.mx-button`. The bar
+holds only what every site shares.
+The footer is one `.mx-foot`: a `nav` of the service's own links, always in the
+order GitHub, Support, Privacy, Terms, Security, then anything extra (a page the
+service lacks is skipped), and a one-sentence disclaimer in `.mx-legal`. No copyright line and no second footer row.
 The bar sticks only in viewports taller than 24rem. Fragment targets are
 offset by `scroll-padding-top` on the root element; if the bar wraps to more
 lines than the default allows for, set `--mx-scroll-pad` on the root.

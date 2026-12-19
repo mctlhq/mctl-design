@@ -9,6 +9,24 @@ packages are published to GitHub Packages when the version is tagged.
 goes from 0.5.0 straight to 0.8.0. Their changes are listed under their own
 headings below and are all included in 0.8.0.
 
+## 0.25.0 — 2026-12-19
+
+One service row and one footer for every product site.
+
+### Added
+
+- `ecosystem.css`: `.mx-sub`, the row under `.mx-head` with a service's own name, sections and action. It is 60px tall, on the bar's width, with one text size. Up to 760px the sections scroll sideways between the name and the action.
+- `ecosystem.css`: `.mx-button` (the sign-in) and `.mx-button--quiet`, 40px tall, with optional `.mx-long` / `.mx-short` labels.
+- `ecosystem.css`: `.mx-legal`, the small print inside `.mx-foot`, on a line of its own under the links.
+
+### Changed
+
+- `ecosystem.css`: headings are Space Grotesk and text is Onest, as on mctl.ai. Both used to be Syne, which is now only the wordmark (`--mx-brand`). New variables: `--mx-display` for headings. Space Grotesk is served beside Syne.
+- `ecosystem.css`: the wordmark is one color, the text color. Its M used to be terracotta.
+- `ecosystem.css`: the bar is lower on low screens: 54px in a wide window up to 660px tall, and down to 52px on phones shorter than about 760px. mctl.ai uses the same rule, so the wordmark keeps its place.
+- `ecosystem.css`: up to 960px the app directory opens under the Menu button, on the page's right edge. It used to open beside the button, over the middle of the page. With no room below it still does.
+- `ecosystem.css`: `.mx-foot` links are as wide as their words, so the gaps are even. The 48px target stays, on `::after`.
+
 ## 0.24.0 — 2026-12-14
 
 Shared small print for the public sites, and a system theme that needs no script.
