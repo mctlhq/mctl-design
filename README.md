@@ -349,7 +349,7 @@ A page of text (docs, setup, privacy, terms) is one `.mx-doc`: an `h1` (accented
 words in `em`), an optional `.mx-hero-lead` or `.mx-updated` date, then plain
 headings, text and lists with no class. Parts that need one: `.mx-toc` (links to
 the sections), `.mx-steps` on an `ol`, `.mx-table` around a `table` (give it
-`role="region"`, a label and `tabindex="0"`, it scrolls by itself),
+`role="region"`, a label and `tabindex="0"`, it scrolls by itself; a bare table wraps to fit),
 `.mx-callout` (`--warn` when ignoring it costs something). `.mx-steps`,
 `.mx-table`, `.mx-tabs` (a `role="tablist"`; the site switches the panels) and
 `.mx-faq` (a column of `details`) work on landing pages too.

@@ -362,8 +362,10 @@ test('a document page reads the same whatever the site styles', async ({ page })
       th { text-transform: uppercase; } td { border: 4px solid; } summary { padding: 30px; }
     </style><body><main class="mx-doc">
       <h1>Privacy</h1><p>${'What we store and for how long. '.repeat(12)}</p>
-      <nav class="mx-toc" aria-label="On this page"><a href="#data" aria-current="true">Data</a><a href="#bare" aria-current="false">Tables</a></nav>
-      <section><h2 id="data">Data</h2><ol class="mx-steps"><li>Open</li><li>Add</li></ol></section>
+      <nav class="mx-toc" aria-label="On this page"><a href="#data" aria-current="true">Data</a><a href="#bare" aria-current="false">Tables</a><a href="#bare" aria-current="">Empty</a></nav>
+      <nav class="mx-toc" id="hidden-toc" hidden><a href="#data">Data</a></nav>
+      <table id="hidden-table" hidden><tbody><tr><td>Draft</td></tr></tbody></table>
+      <section><h2 id="data">Data</h2><ol class="mx-steps"><li>Open</li><li>Add</li><li id="hidden-step" hidden>Later</li></ol></section>
       <div class="mx-table" role="region" aria-labelledby="data" tabindex="0"><table>
         <thead><tr><th>Data</th><th>Why</th><th>Source</th><th>Retention</th></tr></thead>
         <tbody><tr><td>Email</td><td>Sign-in</td><td>GitHub</td><td>Until deletion</td></tr></tbody></table></div>
@@ -401,8 +403,9 @@ test('a document page reads the same whatever the site styles', async ({ page })
     .locator('.mx-table')
     .evaluate((node) => node.scrollWidth > node.clientWidth);
   expect(scrolls).toBe(true);
-  const bare = await page.locator('#bare').evaluate((node) => node.scrollWidth > node.clientWidth);
-  expect(bare).toBe(true);
+  // A bare table has no focus target to scroll from, so it wraps to fit.
+  const bare = await box('#bare');
+  expect(bare.x + bare.width).toBeLessThanOrEqual(390);
   // Only the current section is marked, and step numbers stay beside the text.
   const background = (index: number) =>
     page
@@ -410,6 +413,9 @@ test('a document page reads the same whatever the site styles', async ({ page })
       .nth(index)
       .evaluate((node) => getComputedStyle(node).backgroundColor);
   expect(await background(0)).not.toBe(await background(1));
+  expect(await background(2)).toBe(await background(1));
+  for (const id of ['#hidden-toc', '#hidden-table', '#hidden-step'])
+    await expect(page.locator(id)).toBeHidden();
   await expect(page.locator('.mx-steps > li').first()).toHaveCSS('padding-left', '44px');
   await page.evaluate(() => (document.documentElement.dir = 'rtl'));
   await expect(page.locator('.mx-steps > li').first()).toHaveCSS('padding-right', '44px');

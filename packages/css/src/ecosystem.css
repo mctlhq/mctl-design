@@ -768,23 +768,24 @@
   font: 500 0.875rem/1.3 var(--mx-type);
   text-decoration: none;
 }
-.mx-site .mx-toc a:is(:hover, [aria-current]:not([aria-current='false'])) {
+.mx-site
+  .mx-toc
+  a:is(:hover, [aria-current='page'], [aria-current='true'], [aria-current='location']) {
   border-color: var(--mx-muted);
   background: var(--mx-soft);
 }
 /* A table in its own scrolling box: <div class="mx-table" tabindex="0"
-   role="region" aria-label="...">. A bare table scrolls by itself. */
+   role="region" aria-label="...">. A bare table
+   wraps to fit instead: it has no focus target to scroll from the keyboard. */
 .mx-site .mx-table,
 .mx-site .mx-doc table:not(.mx-table *) {
   max-width: min(100%, 60rem);
   margin-block: 0 1.5rem;
   border: 1px solid var(--mx-line);
+}
+.mx-site .mx-table {
   border-radius: 8px;
   overflow-x: auto;
-}
-.mx-site .mx-doc table:not(.mx-table *) {
-  display: block;
-  width: fit-content;
 }
 .mx-site .mx-table table {
   width: 100%;
@@ -807,6 +808,11 @@
   overflow-wrap: break-word;
   text-align: start;
   vertical-align: top;
+}
+.mx-site .mx-doc table:not(.mx-table *) :is(th, td) {
+  min-width: 0;
+  padding-inline: 0.6rem;
+  overflow-wrap: anywhere;
 }
 /* Four columns need room: on a phone the box scrolls instead of squeezing. */
 .mx-site .mx-table table:has(th:nth-child(4)) {
@@ -872,7 +878,7 @@
   overflow: auto hidden;
   scrollbar-width: none;
 }
-.mx-site .mx-tabs[hidden] {
+.mx-site :is(.mx-tabs, .mx-toc, .mx-steps > li)[hidden] {
   display: none;
 }
 .mx-site .mx-tabs [role='tab'] {
@@ -934,11 +940,13 @@
   content: none;
 }
 .mx-site .mx-faq > details > summary::after {
+  content: '+';
   content: '+' / '';
   color: var(--mx-muted);
   font: 400 1.25rem/1 var(--mx-mono);
 }
 .mx-site .mx-faq > details[open] > summary::after {
+  content: '\2212';
   content: '\2212' / '';
 }
 .mx-site .mx-faq > details > summary:focus-visible {
