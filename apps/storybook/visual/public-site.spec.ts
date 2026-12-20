@@ -355,6 +355,52 @@ test('page parts keep their look whatever the site styles', async ({ page }) => 
   await expect(page.locator('.mx-card')).toHaveCSS('border-radius', '8px');
 });
 
+test('a document page reads the same whatever the site styles', async ({ page }) => {
+  await page.setContent(`<!doctype html><html class="mx-site" lang="en"><style>
+      h1, h2 { font: 700 13px serif; border-bottom: 1px solid; } section { padding: 48px 0; }
+      p { margin: 30px; font-size: 11px; line-height: 1; } ol { padding: 60px; } li { margin: 40px; }
+      th { text-transform: uppercase; } td { border: 4px solid; } summary { padding: 30px; }
+    </style><body><main class="mx-doc">
+      <h1>Privacy</h1><p>${'What we store and for how long. '.repeat(12)}</p>
+      <nav class="mx-toc" aria-label="On this page"><a href="#data">Data</a></nav>
+      <section><h2 id="data">Data</h2><ol class="mx-steps"><li>Open</li><li>Add</li></ol></section>
+      <div class="mx-table" role="region" aria-labelledby="data" tabindex="0"><table>
+        <thead><tr><th>Data</th><th>Why</th><th>Source</th><th>Retention</th></tr></thead>
+        <tbody><tr><td>Email</td><td>Sign-in</td><td>GitHub</td><td>Until deletion</td></tr></tbody></table></div>
+      <div class="mx-tabs" role="tablist"><button role="tab" aria-selected="true">Claude</button><button role="tab" aria-selected="false">Cursor</button></div>
+      <div class="mx-faq"><details><summary>Is it safe?</summary><p>Yes.</p></details></div>
+      <div class="mx-callout"><p>Note.</p></div>
+    </main></body></html>`);
+  await useSheet(page);
+  const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+  for (const [width, h1, h2] of [
+    [1440, '48px', '26px'],
+    [390, '32px', '22px'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.locator('h1')).toHaveCSS('font-size', h1);
+    await expect(page.locator('h2')).toHaveCSS('font-size', h2);
+    await expect(page.locator('h2')).toHaveCSS('border-bottom-width', '0px');
+    await expect(page.locator('h1 + p')).toHaveCSS('font-size', '16px');
+    expect((await box('h1 + p')).width).toBeLessThanOrEqual(720);
+    const heading = await box('h1');
+    expect((await box('h1 + p')).y - heading.y - heading.height).toBeCloseTo(16, 0);
+    const left = heading.x;
+    for (const part of ['h2', '.mx-toc', '.mx-steps', '.mx-table', '.mx-tabs', '.mx-faq'])
+      expect((await box(part)).x).toBeCloseTo(left, 0);
+    expect((await box('.mx-faq summary')).height).toBeCloseTo(48, 0);
+    expect((await box('[role=tab]')).height).toBeGreaterThanOrEqual(44);
+    await expectNoHorizontalScroll(page);
+  }
+  await expect(page.locator('th').first()).toHaveCSS('text-transform', 'none');
+  await expect(page.locator('td').first()).toHaveCSS('border-left-width', '0px');
+  // On a phone the table scrolls inside its own box, not the page.
+  const scrolls = await page
+    .locator('.mx-table')
+    .evaluate((node) => node.scrollWidth > node.clientWidth);
+  expect(scrolls).toBe(true);
+});
+
 test('small, disabled and hidden buttons keep their state', async ({ page }) => {
   await page.setContent(`<!doctype html><html class="mx-site" lang="en"><body><main>
       <a class="mx-button mx-button--small" id="small" href="/">Open</a>

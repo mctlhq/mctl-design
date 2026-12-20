@@ -9,6 +9,15 @@ packages are published to GitHub Packages when the version is tagged.
 goes from 0.5.0 straight to 0.8.0. Their changes are listed under their own
 headings below and are all included in 0.8.0.
 
+## 0.27.0 — 2026-12-19
+
+One look for documents on every public site.
+
+### Added
+
+- `ecosystem.css`: `.mx-doc` for docs, setup, privacy and terms pages. Headings, text, lists and tables inside it need no class, so generated HTML fits. Text keeps a 45rem reading width and tables may be wider.
+- `ecosystem.css`: `.mx-toc`, `.mx-steps`, `.mx-table`, `.mx-tabs`, `.mx-faq`, `.mx-callout` and `.mx-updated`. The sites drew each of these differently.
+
 ## 0.26.0 — 2026-12-19
 
 One first block and one set of page parts for every product site.
