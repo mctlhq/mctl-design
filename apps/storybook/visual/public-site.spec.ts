@@ -362,7 +362,7 @@ test('a document page reads the same whatever the site styles', async ({ page })
       th { text-transform: uppercase; } td { border: 4px solid; } summary { padding: 30px; }
     </style><body><main class="mx-doc">
       <h1>Privacy</h1><p>${'What we store and for how long. '.repeat(12)}</p>
-      <nav class="mx-toc" aria-label="On this page"><a href="#data" aria-current="true">Data</a><a href="#bare" aria-current="false">Tables</a><a href="#bare" aria-current="">Empty</a></nav>
+      <nav class="mx-toc" aria-label="On this page"><a href="#data" aria-current="true">Data</a><a href="#bare" aria-current="false">Tables</a><a href="#bare" aria-current="">Empty</a><a href="#bare" aria-current="step">Step</a><a href="#draft" id="hidden-link" hidden>Draft</a></nav>
       <nav class="mx-toc" id="hidden-toc" hidden><a href="#data">Data</a></nav>
       <table id="hidden-table" hidden><tbody><tr><td>Draft</td></tr></tbody></table>
       <section><h2 id="data">Data</h2><ol class="mx-steps"><li>Open</li><li>Add</li><li id="hidden-step" hidden>Later</li></ol></section>
@@ -372,8 +372,10 @@ test('a document page reads the same whatever the site styles', async ({ page })
       <section><table id="bare"><thead><tr><th>Data</th><th>Why</th><th>Source</th><th>Retention</th></tr></thead>
         <tbody><tr><td>Email</td><td>Sign-in</td><td>GitHub</td><td>Until deletion</td></tr></tbody></table></section>
       <div class="mx-tabs" role="tablist"><button role="tab" aria-selected="true">Claude</button><button role="tab" aria-selected="false">Cursor</button></div>
-      <div class="mx-faq"><details><summary>Is it safe?</summary><p>Yes.</p></details></div>
+      <div class="mx-faq"><details><summary>Is it safe?</summary><p>Yes.</p></details><details><summary id="hidden-summary" hidden>Draft</summary><p>Later.</p></details></div>
       <div class="mx-callout"><p>Note.</p></div>
+      <section class="mx-card" id="card"><h3>Card</h3></section>
+      <table id="wide"><tbody><tr>${'<td>Data</td>'.repeat(20)}</tr></tbody></table>
     </main></body></html>`);
   await useSheet(page);
   const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
@@ -406,6 +408,16 @@ test('a document page reads the same whatever the site styles', async ({ page })
   // A bare table has no focus target to scroll from, so it wraps to fit.
   const bare = await box('#bare');
   expect(bare.x + bare.width).toBeLessThanOrEqual(390);
+  const overflow = (selector: string) =>
+    page.locator(selector).evaluate((node) => node.scrollWidth - node.clientWidth);
+  expect(await overflow('#bare')).toBe(0);
+  // Twenty columns cannot fit a small phone: the box scrolls, the page does not.
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await overflow('#wide')).toBeGreaterThan(0);
+  await expectNoHorizontalScroll(page);
+  // A section that is a card keeps the card's box.
+  await expect(page.locator('#card')).not.toHaveCSS('padding-top', '0px');
+  await expect(page.locator('#card')).toHaveCSS('border-top-width', '1px');
   // Only the current section is marked, and step numbers stay beside the text.
   const background = (index: number) =>
     page
@@ -414,7 +426,14 @@ test('a document page reads the same whatever the site styles', async ({ page })
       .evaluate((node) => getComputedStyle(node).backgroundColor);
   expect(await background(0)).not.toBe(await background(1));
   expect(await background(2)).toBe(await background(1));
-  for (const id of ['#hidden-toc', '#hidden-table', '#hidden-step'])
+  expect(await background(3)).toBe(await background(0));
+  for (const id of [
+    '#hidden-toc',
+    '#hidden-table',
+    '#hidden-step',
+    '#hidden-link',
+    '#hidden-summary',
+  ])
     await expect(page.locator(id)).toBeHidden();
   await expect(page.locator('.mx-steps > li').first()).toHaveCSS('padding-left', '44px');
   await page.evaluate(() => (document.documentElement.dir = 'rtl'));

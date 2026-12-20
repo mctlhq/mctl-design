@@ -664,7 +664,8 @@
   letter-spacing: normal;
   text-align: start;
 }
-.mx-site .mx-doc :is(header, section) {
+/* A section that is itself a card, hero or other shared part keeps its box. */
+.mx-site .mx-doc :is(header, section):not(:where([class*='mx-'])) {
   margin: 0;
   padding: 0;
   border: 0;
@@ -770,18 +771,30 @@
 }
 .mx-site
   .mx-toc
-  a:is(:hover, [aria-current='page'], [aria-current='true'], [aria-current='location']) {
+  a:is(
+    :hover,
+    [aria-current='page'],
+    [aria-current='step'],
+    [aria-current='true'],
+    [aria-current='location']
+  ) {
   border-color: var(--mx-muted);
   background: var(--mx-soft);
 }
 /* A table in its own scrolling box: <div class="mx-table" tabindex="0"
    role="region" aria-label="...">. A bare table
-   wraps to fit instead: it has no focus target to scroll from the keyboard. */
+   wraps to fit instead, as it has no focus target of its own. One with more
+   columns than the screen can hold still scrolls in its box, not the page. */
 .mx-site .mx-table,
 .mx-site .mx-doc table:not(.mx-table *) {
   max-width: min(100%, 60rem);
   margin-block: 0 1.5rem;
   border: 1px solid var(--mx-line);
+}
+.mx-site .mx-doc table:not(.mx-table *) {
+  display: block;
+  width: fit-content;
+  overflow-x: auto;
 }
 .mx-site .mx-table {
   border-radius: 8px;
@@ -878,9 +891,6 @@
   overflow: auto hidden;
   scrollbar-width: none;
 }
-.mx-site :is(.mx-tabs, .mx-toc, .mx-steps > li)[hidden] {
-  display: none;
-}
 .mx-site .mx-tabs [role='tab'] {
   box-sizing: border-box;
   flex: none;
@@ -973,6 +983,17 @@
 }
 .mx-site .mx-callout > :last-child {
   margin-bottom: 0;
+}
+/* The parts above set display, which would show what a page has hidden. This
+   covers the parts and anything in them, so a new part needs no own rule. */
+.mx-site
+  :is(.mx-doc, .mx-toc, .mx-table, .mx-steps, .mx-tabs, .mx-faq, .mx-callout)[hidden]:not(
+    [hidden='until-found']
+  ),
+.mx-site
+  :is(.mx-doc, .mx-toc, .mx-table, .mx-steps, .mx-tabs, .mx-faq, .mx-callout)
+  [hidden]:not([hidden='until-found']) {
+  display: none !important;
 }
 .mx-foot {
   border-top: 1px solid var(--mx-line);
