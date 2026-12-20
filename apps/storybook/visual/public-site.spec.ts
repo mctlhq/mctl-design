@@ -367,6 +367,8 @@ test('a document page reads the same whatever the site styles', async ({ page })
       <div class="mx-table" role="region" aria-labelledby="data" tabindex="0"><table>
         <thead><tr><th>Data</th><th>Why</th><th>Source</th><th>Retention</th></tr></thead>
         <tbody><tr><td>Email</td><td>Sign-in</td><td>GitHub</td><td>Until deletion</td></tr></tbody></table></div>
+      <section><table id="bare"><thead><tr><th>Data</th><th>Why</th><th>Source</th><th>Retention</th></tr></thead>
+        <tbody><tr><td>Email</td><td>Sign-in</td><td>GitHub</td><td>Until deletion</td></tr></tbody></table></section>
       <div class="mx-tabs" role="tablist"><button role="tab" aria-selected="true">Claude</button><button role="tab" aria-selected="false">Cursor</button></div>
       <div class="mx-faq"><details><summary>Is it safe?</summary><p>Yes.</p></details></div>
       <div class="mx-callout"><p>Note.</p></div>
@@ -399,6 +401,8 @@ test('a document page reads the same whatever the site styles', async ({ page })
     .locator('.mx-table')
     .evaluate((node) => node.scrollWidth > node.clientWidth);
   expect(scrolls).toBe(true);
+  const bare = await page.locator('#bare').evaluate((node) => node.scrollWidth > node.clientWidth);
+  expect(bare).toBe(true);
 });
 
 test('small, disabled and hidden buttons keep their state', async ({ page }) => {
