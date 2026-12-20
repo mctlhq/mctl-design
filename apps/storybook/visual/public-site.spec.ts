@@ -362,7 +362,7 @@ test('a document page reads the same whatever the site styles', async ({ page })
       th { text-transform: uppercase; } td { border: 4px solid; } summary { padding: 30px; }
     </style><body><main class="mx-doc">
       <h1>Privacy</h1><p>${'What we store and for how long. '.repeat(12)}</p>
-      <nav class="mx-toc" aria-label="On this page"><a href="#data">Data</a></nav>
+      <nav class="mx-toc" aria-label="On this page"><a href="#data" aria-current="true">Data</a><a href="#bare" aria-current="false">Tables</a></nav>
       <section><h2 id="data">Data</h2><ol class="mx-steps"><li>Open</li><li>Add</li></ol></section>
       <div class="mx-table" role="region" aria-labelledby="data" tabindex="0"><table>
         <thead><tr><th>Data</th><th>Why</th><th>Source</th><th>Retention</th></tr></thead>
@@ -403,6 +403,17 @@ test('a document page reads the same whatever the site styles', async ({ page })
   expect(scrolls).toBe(true);
   const bare = await page.locator('#bare').evaluate((node) => node.scrollWidth > node.clientWidth);
   expect(bare).toBe(true);
+  // Only the current section is marked, and step numbers stay beside the text.
+  const background = (index: number) =>
+    page
+      .locator('.mx-toc a')
+      .nth(index)
+      .evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(await background(0)).not.toBe(await background(1));
+  await expect(page.locator('.mx-steps > li').first()).toHaveCSS('padding-left', '44px');
+  await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+  await expect(page.locator('.mx-steps > li').first()).toHaveCSS('padding-right', '44px');
+  await expect(page.locator('.mx-steps > li').first()).toHaveCSS('padding-left', '0px');
 });
 
 test('small, disabled and hidden buttons keep their state', async ({ page }) => {
