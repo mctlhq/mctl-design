@@ -665,7 +665,9 @@
   text-align: start;
 }
 /* A section that is itself a card, hero or other shared part keeps its box. */
-.mx-site .mx-doc :is(header, section):not(:where([class*='mx-'])) {
+.mx-site
+  .mx-doc
+  :is(header, section):not(:where(.mx-card, .mx-callout, .mx-hero, .mx-section, .mx-faq)) {
   margin: 0;
   padding: 0;
   border: 0;
@@ -675,6 +677,8 @@
 }
 .mx-site .mx-doc h1 {
   margin: 0;
+  padding: 0;
+  border: 0;
   color: var(--mx-ink);
   font: 300 clamp(2rem, 4vw, 3rem) / 1.12 var(--mx-display);
   letter-spacing: -0.055em;
@@ -775,20 +779,14 @@
 }
 /* A table in its own scrolling box: <div class="mx-table" tabindex="0"
    role="region" aria-label="...">. A bare table
-   wraps to fit instead, as it has no focus target of its own. A table
-   with more columns than a phone can hold belongs in .mx-table, which takes
-   the focus; left bare, it scrolls in its box as a last resort, not the page. */
+   wraps to fit instead, as it has no focus target to scroll from; with more
+   than six columns its cells flow in rows on a narrow screen. */
 .mx-site .mx-table,
 .mx-site .mx-doc table:not(.mx-table *) {
   box-sizing: border-box;
   max-width: min(100%, 60rem);
   margin-block: 0 1.5rem;
   border: 1px solid var(--mx-line);
-}
-.mx-site .mx-doc table:not(.mx-table *) {
-  display: block;
-  width: fit-content;
-  overflow-x: auto;
 }
 .mx-site .mx-table {
   border-radius: 8px;
@@ -820,6 +818,31 @@
   min-width: 0;
   padding-inline: 0.6rem;
   overflow-wrap: anywhere;
+}
+@media (max-width: 60rem) {
+  .mx-site .mx-doc table:not(.mx-table *):has(:is(th, td):nth-child(7)),
+  .mx-site
+    .mx-doc
+    table:not(.mx-table *):has(:is(th, td):nth-child(7))
+    :is(thead, tbody, tfoot, tr) {
+    display: block;
+  }
+  .mx-site .mx-doc table:not(.mx-table *):has(:is(th, td):nth-child(7)) tr {
+    border-bottom: 1px solid var(--mx-line);
+  }
+  .mx-site
+    .mx-doc
+    table:not(.mx-table *):has(:is(th, td):nth-child(7))
+    :is(tbody, tfoot):last-child
+    > tr:last-child {
+    border-bottom: 0;
+  }
+  .mx-site .mx-doc table:not(.mx-table *):has(:is(th, td):nth-child(7)) :is(th, td) {
+    box-sizing: border-box;
+    display: inline-block;
+    max-width: 100%;
+    border: 0;
+  }
 }
 /* Four columns need room: on a phone the box scrolls instead of squeezing. */
 .mx-site .mx-table table:has(th:nth-child(4)) {

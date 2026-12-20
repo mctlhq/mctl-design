@@ -398,6 +398,7 @@ test('a document page reads the same whatever the site styles', async ({ page })
     expect((await box('[role=tab]')).height).toBeGreaterThanOrEqual(44);
     await expectNoHorizontalScroll(page);
   }
+  await expect(page.locator('h1')).toHaveCSS('border-bottom-width', '0px');
   await expect(page.locator('th').first()).toHaveCSS('text-transform', 'none');
   await expect(page.locator('td').first()).toHaveCSS('border-left-width', '0px');
   // On a phone the table scrolls inside its own box, not the page.
@@ -411,10 +412,17 @@ test('a document page reads the same whatever the site styles', async ({ page })
   const overflow = (selector: string) =>
     page.locator(selector).evaluate((node) => node.scrollWidth - node.clientWidth);
   expect(await overflow('#bare')).toBe(0);
-  // Twenty columns cannot fit a small phone: the box scrolls, the page does not.
-  await page.setViewportSize({ width: 320, height: 800 });
-  expect(await overflow('#wide')).toBeGreaterThan(0);
-  await expectNoHorizontalScroll(page);
+  await expect(page.locator('#bare')).toHaveCSS('display', 'table');
+  // Twenty columns cannot fit a phone side by side: the cells flow in rows, so
+  // neither the table nor the page has to scroll.
+  for (const width of [320, 700, 960]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await overflow('#wide')).toBe(0);
+    const wide = await box('#wide');
+    const last = (await page.locator('#wide td').last().boundingBox())!;
+    expect(last.x + last.width).toBeLessThanOrEqual(wide.x + wide.width + 1);
+    await expectNoHorizontalScroll(page);
+  }
   for (const id of ['#wide', '.mx-table'])
     await expect(page.locator(id)).toHaveCSS('box-sizing', 'border-box');
   // A section that is a card keeps the card's box.
