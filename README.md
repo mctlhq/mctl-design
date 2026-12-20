@@ -350,7 +350,7 @@ words in `em`), an optional `.mx-hero-lead` or `.mx-updated` date, then plain
 headings, text and lists with no class. Parts that need one: `.mx-toc` (links to
 the sections), `.mx-steps` on an `ol`, `.mx-table` around a `table` (give it
 `role="region"`, a label and `tabindex="0"`, it scrolls by itself; a bare table wraps
-to fit, and with more than six columns its cells flow in rows on a narrow screen),
+to fit, so use the wrapper for any table wider than a phone),
 `.mx-callout` (`--warn` when ignoring it costs something). `.mx-steps`,
 `.mx-table`, `.mx-tabs` (a `role="tablist"`; the site switches the panels) and
 `.mx-faq` (a column of `details`) work on landing pages too.

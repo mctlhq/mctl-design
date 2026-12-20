@@ -375,7 +375,6 @@ test('a document page reads the same whatever the site styles', async ({ page })
       <div class="mx-faq"><details><summary>Is it safe?</summary><p>Yes.</p></details><details><summary id="hidden-summary" hidden>Draft</summary><p>Later.</p></details></div>
       <div class="mx-callout"><p>Note.</p></div>
       <section class="mx-card" id="card"><h3>Card</h3></section>
-      <table id="wide"><tbody><tr>${'<td>Data</td>'.repeat(20)}</tr></tbody></table>
     </main></body></html>`);
   await useSheet(page);
   const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
@@ -413,17 +412,7 @@ test('a document page reads the same whatever the site styles', async ({ page })
     page.locator(selector).evaluate((node) => node.scrollWidth - node.clientWidth);
   expect(await overflow('#bare')).toBe(0);
   await expect(page.locator('#bare')).toHaveCSS('display', 'table');
-  // Twenty columns cannot fit a phone side by side: the cells flow in rows, so
-  // neither the table nor the page has to scroll.
-  for (const width of [320, 700, 960]) {
-    await page.setViewportSize({ width, height: 800 });
-    expect(await overflow('#wide')).toBe(0);
-    const wide = await box('#wide');
-    const last = (await page.locator('#wide td').last().boundingBox())!;
-    expect(last.x + last.width).toBeLessThanOrEqual(wide.x + wide.width + 1);
-    await expectNoHorizontalScroll(page);
-  }
-  for (const id of ['#wide', '.mx-table'])
+  for (const id of ['#bare', '.mx-table'])
     await expect(page.locator(id)).toHaveCSS('box-sizing', 'border-box');
   // A section that is a card keeps the card's box.
   await expect(page.locator('#card')).not.toHaveCSS('padding-top', '0px');
