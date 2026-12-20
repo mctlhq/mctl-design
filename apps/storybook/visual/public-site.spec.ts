@@ -362,7 +362,7 @@ test('a document page reads the same whatever the site styles', async ({ page })
       th { text-transform: uppercase; } td { border: 4px solid; } summary { padding: 30px; }
     </style><body><main class="mx-doc">
       <h1>Privacy</h1><p>${'What we store and for how long. '.repeat(12)}</p>
-      <nav class="mx-toc" aria-label="On this page"><a href="#data" aria-current="true">Data</a><a href="#bare" aria-current="false">Tables</a><a href="#bare" aria-current="">Empty</a><a href="#bare" aria-current="step">Step</a><a href="#draft" id="hidden-link" hidden>Draft</a></nav>
+      <nav class="mx-toc" aria-label="On this page"><a href="#data" aria-current="true">Data</a><a href="#bare" aria-current="false">Tables</a><a href="#bare" aria-current="">Empty</a><a href="#bare" aria-current="step">Step</a><a href="#bare" aria-current="date">Date</a><a href="#draft" id="hidden-link" hidden>Draft</a></nav>
       <nav class="mx-toc" id="hidden-toc" hidden><a href="#data">Data</a></nav>
       <table id="hidden-table" hidden><tbody><tr><td>Draft</td></tr></tbody></table>
       <section><h2 id="data">Data</h2><ol class="mx-steps"><li>Open</li><li>Add</li><li id="hidden-step" hidden>Later</li></ol></section>
@@ -415,6 +415,8 @@ test('a document page reads the same whatever the site styles', async ({ page })
   await page.setViewportSize({ width: 320, height: 800 });
   expect(await overflow('#wide')).toBeGreaterThan(0);
   await expectNoHorizontalScroll(page);
+  for (const id of ['#wide', '.mx-table'])
+    await expect(page.locator(id)).toHaveCSS('box-sizing', 'border-box');
   // A section that is a card keeps the card's box.
   await expect(page.locator('#card')).not.toHaveCSS('padding-top', '0px');
   await expect(page.locator('#card')).toHaveCSS('border-top-width', '1px');
@@ -427,6 +429,7 @@ test('a document page reads the same whatever the site styles', async ({ page })
   expect(await background(0)).not.toBe(await background(1));
   expect(await background(2)).toBe(await background(1));
   expect(await background(3)).toBe(await background(0));
+  expect(await background(4)).toBe(await background(0));
   for (const id of [
     '#hidden-toc',
     '#hidden-table',
