@@ -322,7 +322,7 @@ Storybook for both themes and the complete scale.
 ## Public websites
 
 Use the **Patterns / Public Site** story as the markup reference. Import
-`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.26.0/ecosystem.css`.
+`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.27.0/ecosystem.css`.
 For same-origin deployments, vendor that file, both fonts (`syne-*`,
 `space-grotesk-*`) and their `*-OFL.txt` together from the same version. Syne is
 the wordmark, Space Grotesk the headings, Onest the rest; the host loads Onest.
@@ -345,6 +345,15 @@ An address to copy is an `.mx-endpoint` with a `code` and a button. Usage
 figures are an `.mx-stats` line with the numbers in `b`. Links without a class,
 inline code and `pre` inside `main` need no class. A link that looks disabled
 needs `aria-disabled="true"` and no `href`: the style alone leaves it working.
+A page of text (docs, setup, privacy, terms) is one `.mx-doc`: an `h1` (accented
+words in `em`), an optional `.mx-hero-lead` or `.mx-updated` date, then plain
+headings, text and lists with no class. Parts that need one: `.mx-toc` (links to
+the sections), `.mx-steps` on an `ol`, `.mx-table` around a `table` (give it
+`role="region"`, a label and `tabindex="0"`, it scrolls by itself; a bare table wraps
+to fit, so use the wrapper for any table wider than a phone),
+`.mx-callout` (`--warn` when ignoring it costs something). `.mx-steps`,
+`.mx-table`, `.mx-tabs` (a `role="tablist"`; the site switches the panels) and
+`.mx-faq` (a column of `details`) work on landing pages too.
 The footer is one `.mx-foot`: a `nav` of the service's own links, always in the
 order GitHub, Support, Privacy, Terms, Security, then anything extra (a page the
 service lacks is skipped), and a one-sentence disclaimer in `.mx-legal`. No copyright line and no second footer row.
