@@ -16,6 +16,7 @@
 import { execFileSync } from 'node:child_process';
 import {
   chmodSync,
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -29,6 +30,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const pub = join(root, 'apps/storybook/public');
+const generator = join(root, 'scripts', 'build-llms-txt.mjs');
+const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
 // Any registry prefix: the image moved from nginxinc/ to nginx/ once already.
 const image = /^FROM (\S*nginx-unprivileged\S*)/m.exec(
@@ -100,43 +104,113 @@ let llms;
 // this run made, never one left behind under a similar name.
 let id;
 try {
-  // Fixture docroot. Inside the try, so a generator failure still removes it.
+  // Fixture docroot: the real public/ (the generator checks that every file it
+  // links is in the directory nginx serves), plus small stand-ins for what
+  // the Storybook build adds. Inside the try, so a failure still removes it.
   dir = mkdtempSync(join(tmpdir(), 'check-nginx-'));
   const docroot = join(dir, 'html');
+  cpSync(pub, docroot, { recursive: true });
   mkdirSync(join(docroot, '0.1.0'), { recursive: true });
-  mkdirSync(join(docroot, 'brand'));
   writeFileSync(join(docroot, 'index.html'), SHELL);
   writeFileSync(join(docroot, 'iframe.html'), '<!doctype html><title>frame</title>');
-  writeFileSync(join(docroot, 'mctl.css'), 'a{}');
   writeFileSync(join(docroot, '0.1.0', 'mctl.css'), 'a{}');
-  writeFileSync(join(docroot, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
   writeFileSync(join(docroot, 'brand', 'mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
-  writeFileSync(join(docroot, 'index.json'), '{}');
+  writeFileSync(join(docroot, 'index.json'), '{"v":5,"entries":{}}');
   writeFileSync(join(docroot, '0.1.0', 'syne-OFL.txt'), 'licence');
-  execFileSync(process.execPath, [join(root, 'scripts', 'build-llms-txt.mjs'), docroot], {
+  execFileSync(process.execPath, [generator, docroot], {
     stdio: ['ignore', 'ignore', 'inherit'],
   });
   llms = readFileSync(join(docroot, 'llms.txt'), 'utf8');
-  // The generator must refuse an index.json that is not a file: it would
-  // advertise a Storybook index nginx cannot serve.
-  const bad = join(dir, 'bad');
-  mkdirSync(join(bad, 'index.json'), { recursive: true });
-  // Refused means the generator ran and exited 1 with its own message, not
-  // that the process could not be started at all.
-  let refused = false;
-  try {
-    execFileSync(process.execPath, [join(root, 'scripts', 'build-llms-txt.mjs'), bad], {
-      stdio: ['ignore', 'ignore', 'pipe'],
-      encoding: 'utf8',
-    });
-  } catch (e) {
-    refused = e.status === 1 && /index\.json is missing/.test(e.stderr ?? '');
-    if (!refused) throw e;
+
+  // The generator must refuse, with its own reason, an output or a source
+  // that would make the guide name something nginx does not serve. Each case
+  // gets fresh copies of the good docroot (out) and public/ (pub) to break.
+  const refusals = [
+    [
+      'index.json is a directory',
+      ({ out }) => {
+        rmSync(join(out, 'index.json'));
+        mkdirSync(join(out, 'index.json'));
+      },
+      /index\.json is not a regular file/,
+    ],
+    [
+      'index.json is empty',
+      ({ out }) => writeFileSync(join(out, 'index.json'), ''),
+      /index\.json does not parse as JSON/,
+    ],
+    [
+      'index.json has no entries',
+      ({ out }) => writeFileSync(join(out, 'index.json'), '{"v":5}'),
+      /index\.json is not a Storybook index/,
+    ],
+    [
+      'index.json entries is an array',
+      ({ out }) => writeFileSync(join(out, 'index.json'), '{"v":5,"entries":[]}'),
+      /index\.json is not a Storybook index/,
+    ],
+    [
+      'global.css missing from the version',
+      ({ pub: p }) => rmSync(join(p, version, 'global.css')),
+      new RegExp(`global\\.css is required in ${version.replace(/\./g, '\\.')}/`),
+    ],
+    [
+      'mctl.css missing from the unversioned sheets',
+      ({ pub: p }) => rmSync(join(p, 'mctl.css')),
+      /mctl\.css is required in the unversioned sheets/,
+    ],
+    [
+      'a versioned sheet missing from the output',
+      ({ out }) => rmSync(join(out, version, 'site.css')),
+      new RegExp(`not regular files in .*${version.replace(/\./g, '\\.')}/site\\.css`),
+    ],
+    [
+      'a font missing from the output',
+      ({ out }) => rmSync(join(out, version, 'syne-latin-wght-normal.woff2')),
+      /not regular files in .*syne-latin-wght-normal\.woff2/,
+    ],
+    [
+      'a sheet that is a directory in the output',
+      ({ out }) => {
+        rmSync(join(out, version, 'prose.css'));
+        mkdirSync(join(out, version, 'prose.css'));
+      },
+      /not regular files in .*prose\.css/,
+    ],
+    [
+      'an unversioned sheet missing from the output',
+      ({ out }) => rmSync(join(out, 'global.css')),
+      /not regular files in .*: global\.css/,
+    ],
+  ];
+  for (const [what, mutate, reason] of refusals) {
+    const out = mkdtempSync(join(dir, 'out-'));
+    const caseDir = mkdtempSync(join(dir, 'pub-'));
+    cpSync(docroot, out, { recursive: true });
+    rmSync(join(out, 'llms.txt'));
+    cpSync(pub, caseDir, { recursive: true });
+    mutate({ out, pub: caseDir });
+    // Refused means the generator ran and exited 1 with this reason, not that
+    // the process could not be started or failed for another reason.
+    let stderr = '';
+    let status = 0;
+    try {
+      execFileSync(process.execPath, [generator, out, `--public=${caseDir}`], {
+        stdio: ['ignore', 'ignore', 'pipe'],
+        encoding: 'utf8',
+      });
+    } catch (e) {
+      if (typeof e.status !== 'number') throw e;
+      ({ status, stderr } = e);
+    }
+    const ok = status === 1 && reason.test(stderr) && !readdirSync(out).includes('llms.txt');
+    if (!ok) failures++;
+    console.log(
+      `${ok ? 'ok  ' : 'FAIL'} generator refuses: ${what}${ok ? '' : ` (exit ${status}: ${stderr.trim()})`}`,
+    );
+    rmSync(out, { recursive: true, force: true });
+    rmSync(caseDir, { recursive: true, force: true });
   }
-  if (!refused || readdirSync(bad).includes('llms.txt')) {
-    throw new Error('build-llms-txt accepted a directory named index.json');
-  }
-  rmSync(bad, { recursive: true, force: true });
   if (llms.split('\n')[0] !== LLMS_FIRST_LINE)
     throw new Error('llms.txt has an unexpected first line');
   chmodSync(dir, 0o755);

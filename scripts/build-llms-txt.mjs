@@ -11,22 +11,32 @@
 // than being listed with no description. No dates: the file only changes when
 // what it describes does.
 //
-// Usage: node scripts/build-llms-txt.mjs <outDir>
+// It refuses (exit 1, one-line reason) rather than write a guide that names
+// something the build does not serve: index.json must be Storybook's index,
+// mctl.css and global.css must exist for the version, and every file the
+// guide links must be a regular file in <outDir>, the directory nginx serves.
+//
+// Usage: node scripts/build-llms-txt.mjs <outDir> [--public=<dir>]
+// --public replaces apps/storybook/public as the source of the sheet list;
+// scripts/check-nginx.mjs uses it to test the refusals.
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // existsSync is not enough: a directory named index.json, or a file where the
 // version directory should be, would pass it.
 const isFile = (p) => statSync(p, { throwIfNoEntry: false })?.isFile() ?? false;
 const isDir = (p) => statSync(p, { throwIfNoEntry: false })?.isDirectory() ?? false;
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+const fail = (msg) => {
+  console.error(`build-llms-txt: ${msg}`);
+  process.exit(1);
+};
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const outDir = process.argv[2];
-if (!outDir) {
-  console.error('Usage: node scripts/build-llms-txt.mjs <outDir>');
-  process.exit(1);
-}
+const args = process.argv.slice(2);
+const outDir = args.find((a) => !a.startsWith('--'));
+const publicArg = args.find((a) => a.startsWith('--public='));
+if (!outDir) fail('usage: node scripts/build-llms-txt.mjs <outDir> [--public=<dir>]');
 
 const readJson = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'));
 const rootPkg = readJson('package.json');
@@ -46,11 +56,13 @@ const SHEETS = {
 };
 const describe = (name) => {
   const text = SHEETS[name];
-  if (!text) throw new Error(`build-llms-txt: no description for ${name}; add it to SHEETS`);
+  if (!text) fail(`no description for ${name}; add it to SHEETS`);
   return text;
 };
 
-const pub = join(root, 'apps/storybook/public');
+const pub = publicArg
+  ? resolve(publicArg.slice('--public='.length))
+  : join(root, 'apps/storybook/public');
 // In SHEETS order (mctl.css first, it is the one every page needs).
 const order = Object.keys(SHEETS);
 // Regular files only: a directory named x.css would not serve CSS.
@@ -64,11 +76,18 @@ const cssIn = (dir) =>
     .map((f) => (describe(f), f))
     .sort((a, b) => order.indexOf(a) - order.indexOf(b));
 const versionDir = join(pub, version);
-if (!isDir(versionDir)) {
-  throw new Error(`build-llms-txt: ${versionDir} is missing; run pnpm build first`);
-}
+if (!isDir(versionDir)) fail(`${versionDir} is not a directory; run pnpm build first`);
 const pinned = cssIn(versionDir);
 const floating = cssIn(pub);
+// The two every page needs; the guide tells readers to load both.
+for (const [where, list] of [
+  [`${version}/`, pinned],
+  ['the unversioned sheets', floating],
+]) {
+  for (const name of ['mctl.css', 'global.css']) {
+    if (!list.includes(name)) fail(`${name} is required in ${where} but missing from ${pub}`);
+  }
+}
 // Everything else in the version directory: the fonts ecosystem.css loads by
 // relative URL, and their licences.
 const pinnedOther = filesIn(versionDir)
@@ -83,16 +102,40 @@ const fontVars = [
     ),
   ),
 ];
-if (!fontVars.length) throw new Error('build-llms-txt: no --font-* variables in mctl.css');
+if (!fontVars.length) fail('no --font-* variables in mctl.css');
 const brand = filesIn(join(pub, 'brand')).sort();
 
-// The Storybook index is a real file in the build output; refuse to point
-// agents at it if this build did not produce one.
-if (!isFile(join(outDir, 'index.json'))) {
-  throw new Error(
-    `build-llms-txt: ${join(outDir, 'index.json')} is missing; run storybook build first`,
-  );
+// The Storybook index must be the file Storybook writes: a regular file
+// holding a JSON object with an entries object. Anything else would point
+// agents at an index that cannot be read.
+const indexPath = join(outDir, 'index.json');
+if (!isFile(indexPath)) fail(`${indexPath} is not a regular file; run storybook build first`);
+let index;
+try {
+  index = JSON.parse(readFileSync(indexPath, 'utf8'));
+} catch (e) {
+  fail(`${indexPath} does not parse as JSON (${e.message})`);
 }
+if (
+  !index ||
+  typeof index !== 'object' ||
+  !index.entries ||
+  typeof index.entries !== 'object' ||
+  Array.isArray(index.entries)
+) {
+  fail(`${indexPath} is not a Storybook index (no entries object)`);
+}
+
+// Every file the guide links must be in the build output itself, not only in
+// the public directory it was copied from.
+const linked = [
+  ...pinned.map((f) => `${version}/${f}`),
+  ...pinnedOther.map((f) => `${version}/${f}`),
+  ...floating,
+  ...brand.map((f) => `brand/${f}`),
+];
+const absent = linked.filter((f) => !isFile(join(outDir, f)));
+if (absent.length) fail(`not regular files in ${outDir}: ${absent.join(', ')}`);
 
 const packages = readdirSync(join(root, 'packages'))
   .sort()
