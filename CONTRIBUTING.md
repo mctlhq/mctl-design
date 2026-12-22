@@ -51,6 +51,10 @@ pnpm check:component-tokens # component styles take borders, focus rings,
 pnpm check:component-tokens:selftest # the check still catches each literal kind
 pnpm check:license         # README's License section still links to LICENSE,
                            # and every package.json license field matches
+pnpm check:nginx           # the real nginx.conf in the pinned runtime image:
+                           # robots.txt and llms.txt served as text, unknown
+                           # file-looking paths (*.md, *.txt, sitemap.xml)
+                           # 404 instead of the Storybook shell (needs docker)
 pnpm check:token-version   # a token or generator change needs a version bump,
                            # a published <version>/ directory cannot be touched,
                            # and the root version must be X.Y.Z(-prerelease)

@@ -21,9 +21,17 @@
       "dependsOn": ["^build"],
       "cache": false
     },
+    // build:storybook also writes storybook-static/llms.txt from the root
+    // package.json and scripts/build-llms-txt.mjs, both outside the package,
+    // so they are named here or an edit to either replays a stale file.
     "build:storybook": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/scripts/build-llms-txt.mjs"
+      ],
       "outputs": ["storybook-static/**"]
     },
     "dev": {

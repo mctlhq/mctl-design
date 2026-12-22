@@ -9,6 +9,17 @@ packages are published to GitHub Packages when the version is tagged.
 goes from 0.5.0 straight to 0.8.0. Their changes are listed under their own
 headings below and are all included in 0.8.0.
 
+## Unreleased
+
+### Added
+
+- `ui.mctl.ai/llms.txt` for AI agents: how to link the CSS by version, the tokens, the packages, the docs. `build:storybook` writes it from the package.json files, the committed CDN sheets, the component sources and the brand kit, so it follows each version without a hand edit.
+- `ui.mctl.ai/robots.txt`: allows everything except the Storybook preview frame (`/iframe.html`).
+
+### Fixed
+
+- `ui.mctl.ai` no longer answers unknown paths with a file extension (`/sitemap.xml`, `/index.md`, `/favicon.ico`, `/x.pdf`, any other) with the Storybook page and HTTP 200; they are 404. Paths without an extension still open Storybook. `pnpm check:nginx` (in CI) runs the real `nginx.conf` in the runtime image to keep it so.
+
 ## 0.27.0 — 2026-12-19
 
 One look for documents on every public site.
