@@ -121,13 +121,17 @@ try {
   // advertise a Storybook index nginx cannot serve.
   const bad = join(dir, 'bad');
   mkdirSync(join(bad, 'index.json'), { recursive: true });
+  // Refused means the generator ran and exited 1 with its own message, not
+  // that the process could not be started at all.
   let refused = false;
   try {
     execFileSync(process.execPath, [join(root, 'scripts', 'build-llms-txt.mjs'), bad], {
-      stdio: 'ignore',
+      stdio: ['ignore', 'ignore', 'pipe'],
+      encoding: 'utf8',
     });
-  } catch {
-    refused = true;
+  } catch (e) {
+    refused = e.status === 1 && /index\.json is missing/.test(e.stderr ?? '');
+    if (!refused) throw e;
   }
   if (!refused || readdirSync(bad).includes('llms.txt')) {
     throw new Error('build-llms-txt accepted a directory named index.json');
