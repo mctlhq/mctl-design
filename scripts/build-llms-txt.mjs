@@ -12,9 +12,10 @@
 // what it describes does.
 //
 // It refuses (exit 1, one-line reason) rather than write a guide that names
-// something the build does not serve: index.json must be Storybook's index,
-// mctl.css and global.css must exist for the version, and every file the
-// guide links must be a regular file in <outDir>, the directory nginx serves.
+// something the build does not serve: mctl.css and global.css must exist for
+// the version, and every file the guide links (and the Storybook home page)
+// must be a non-blank regular file in <outDir>, the directory nginx serves.
+// Links are URL-encoded per path segment, so any file name stays one URL.
 //
 // Usage: node scripts/build-llms-txt.mjs <outDir> [--public=<dir>]
 // --public replaces apps/storybook/public as the source of the sheet list;
@@ -23,9 +24,8 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// existsSync is not enough: a directory named index.json, or a file where the
+// existsSync is not enough: a directory named like a file, or a file where the
 // version directory should be, would pass it.
-const isFile = (p) => statSync(p, { throwIfNoEntry: false })?.isFile() ?? false;
 // What the guide links must also have content: a zero-byte sheet or page is
 // as unusable as a missing one, and so is a text file of only whitespace.
 const TEXT = /\.(?:css|html|txt|svg)$/;
@@ -50,6 +50,9 @@ const readJson = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'));
 const rootPkg = readJson('package.json');
 const version = rootPkg.version;
 const base = rootPkg.homepage.replace(/\/$/, '');
+// A link to a served path, each segment URL-encoded: a file named
+// logo#dark.svg must not turn into /brand/logo plus a fragment.
+const url = (path) => `${base}/${path.split('/').map(encodeURIComponent).join('/')}`;
 const repo = rootPkg.repository.url.replace(/^git\+/, '').replace(/\.git$/, '');
 
 // One line per sheet the CDN serves. The list of sheets comes from the files;
@@ -102,61 +105,6 @@ const pinnedOther = filesIn(versionDir)
   .filter((f) => !f.endsWith('.css'))
   .sort();
 const brand = filesIn(join(pub, 'brand')).sort();
-
-// The Storybook index must be the file Storybook writes: a regular file
-// holding a JSON object with an entries object. Anything else would point
-// agents at an index that cannot be read.
-const indexPath = join(outDir, 'index.json');
-if (!isFile(indexPath)) fail(`${indexPath} is not a regular file; run storybook build first`);
-let index;
-try {
-  index = JSON.parse(readFileSync(indexPath, 'utf8'));
-} catch (e) {
-  fail(`${indexPath} does not parse as JSON (${e.message})`);
-}
-if (
-  !index ||
-  typeof index !== 'object' ||
-  !index.entries ||
-  typeof index.entries !== 'object' ||
-  Array.isArray(index.entries)
-) {
-  fail(`${indexPath} is not a Storybook index (no entries object)`);
-}
-// The index format this guide describes: version 5, as Storybook 10 writes.
-if (index.v !== 5)
-  fail(`${indexPath} is not a version 5 Storybook index (v is ${JSON.stringify(index.v)})`);
-if (!Object.keys(index.entries).length) fail(`${indexPath} has no entries`);
-// Each entry as Storybook 10 writes it (storybook/dist types: BaseIndexEntry
-// plus StoryIndexEntry or DocsIndexEntry): an object whose type is story or
-// docs, with id, title and importPath as non-empty strings.
-const ENTRY_TYPES = new Set(['story', 'docs']);
-const nonBlank = (v) => typeof v === 'string' && v.trim() !== '';
-for (const [key, entry] of Object.entries(index.entries)) {
-  if (
-    !entry ||
-    typeof entry !== 'object' ||
-    !['id', 'title', 'type'].every((k) => typeof entry[k] === 'string')
-  ) {
-    fail(
-      `${indexPath} entry ${JSON.stringify(key)} is not an object with string id, title and type`,
-    );
-  }
-  if (!ENTRY_TYPES.has(entry.type)) {
-    fail(
-      `${indexPath} entry ${JSON.stringify(key)} has unknown type ${JSON.stringify(entry.type)}`,
-    );
-  }
-  for (const field of ['id', 'title', 'importPath']) {
-    if (!nonBlank(entry[field])) {
-      fail(`${indexPath} entry ${JSON.stringify(key)} has a blank or missing ${field}`);
-    }
-  }
-  // Storybook keys each entry by its id; lookups by story id rely on it.
-  if (entry.id !== key) {
-    fail(`${indexPath} entry ${JSON.stringify(key)} has id ${JSON.stringify(entry.id)}`);
-  }
-}
 
 // Every file the guide links must be in the build output itself, not only in
 // the public directory it was copied from.
@@ -212,18 +160,18 @@ const lines = [
   '',
   `Link the sheets by version. A versioned URL (${base}/<version>/<sheet>) never changes; to move to a new version, edit the version in the URL. Current version ${version}:`,
   '',
-  ...pinned.map((f) => `- ${base}/${version}/${f}: ${describe(f)}`),
+  ...pinned.map((f) => `- ${url(`${version}/${f}`)}: ${describe(f)}`),
   '',
   ...(pinnedOther.length
     ? [
         `Next to them, the fonts ecosystem.css loads by relative URL and their licences. A page that copies ecosystem.css to its own host copies these from the same version too: ${pinnedOther
-          .map((f) => `${base}/${version}/${f}`)
+          .map((f) => url(`${version}/${f}`))
           .join(', ')}.`,
         '',
       ]
     : []),
   `Load mctl.css first, then global.css. The same sheets without a version (${floating
-    .map((f) => `${base}/${f}`)
+    .map((f) => url(f))
     .join(', ')}) follow the main branch and change without notice: use them only for previews.`,
   '',
   `mctl.css names the font families (${fontVars.join(', ')}) but loads no font files: load them on the page (the README has the Google Fonts link).`,
@@ -250,12 +198,11 @@ const lines = [
   '## Docs and stories',
   '',
   `- ${base}/: Storybook with the docs and live stories of every component and foundation (a JavaScript app)`,
-  `- ${base}/index.json: machine-readable index of every story and docs page in that Storybook`,
   `- ${repo}: source, README with consumption details, CHANGELOG per version`,
   '',
   '## Brand',
   '',
-  ...brand.map((f) => `- ${base}/brand/${f}`),
+  ...brand.map((f) => `- ${url(`brand/${f}`)}`),
   '',
   '## MCTL',
   '',

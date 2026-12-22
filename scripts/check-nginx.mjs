@@ -46,8 +46,6 @@ if (!image) {
   process.exit(1);
 }
 
-// One entry in the shape Storybook writes to index.json.
-const ENTRY = { id: 'a--docs', title: 'A', name: 'Docs', importPath: './a.mdx', type: 'docs' };
 const SHELL = '<!doctype html><title>shell</title>';
 const LLMS_FIRST_LINE = '# MCTL design system (ui.mctl.ai)';
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
@@ -120,10 +118,8 @@ try {
   writeFileSync(join(docroot, 'iframe.html'), '<!doctype html><title>frame</title>');
   writeFileSync(join(docroot, '0.1.0', 'mctl.css'), 'a{}');
   writeFileSync(join(docroot, 'brand', 'mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
-  writeFileSync(
-    join(docroot, 'index.json'),
-    JSON.stringify({ v: 5, entries: { 'a--docs': ENTRY } }),
-  );
+  // Served as a plain file (route check below); llms.txt no longer links it.
+  writeFileSync(join(docroot, 'index.json'), '{}');
   writeFileSync(join(docroot, '0.1.0', 'syne-OFL.txt'), 'licence');
   execFileSync(process.execPath, [generator, docroot], {
     stdio: ['ignore', 'ignore', 'inherit'],
@@ -135,35 +131,6 @@ try {
   // gets fresh copies of the good docroot (out) and public/ (pub) to break.
   const refusals = [
     [
-      'index.json is a directory',
-      ({ out }) => {
-        rmSync(join(out, 'index.json'));
-        mkdirSync(join(out, 'index.json'));
-      },
-      /index\.json is not a regular file/,
-    ],
-    [
-      'index.json is empty',
-      ({ out }) => writeFileSync(join(out, 'index.json'), ''),
-      /index\.json does not parse as JSON/,
-    ],
-    [
-      'index.json has no entries',
-      ({ out }) => writeFileSync(join(out, 'index.json'), '{"v":5}'),
-      /index\.json is not a Storybook index/,
-    ],
-    [
-      'index.json has no version',
-      ({ out }) =>
-        writeFileSync(join(out, 'index.json'), JSON.stringify({ entries: { 'a--docs': ENTRY } })),
-      /index\.json is not a version 5 Storybook index \(v is undefined\)/,
-    ],
-    [
-      'index.json has an empty entries object',
-      ({ out }) => writeFileSync(join(out, 'index.json'), JSON.stringify({ v: 5, entries: {} })),
-      /index\.json has no entries/,
-    ],
-    [
       'index.html is only whitespace in the output',
       ({ out }) => writeFileSync(join(out, 'index.html'), ' \n\t'),
       /index\.html is not a non-empty regular file/,
@@ -174,35 +141,6 @@ try {
       /not non-empty regular files in .*: global\.css/,
     ],
     [
-      'index.json entries is an array',
-      ({ out }) => writeFileSync(join(out, 'index.json'), '{"v":5,"entries":[]}'),
-      /index\.json is not a Storybook index/,
-    ],
-    [
-      'an index.json entry is null',
-      ({ out }) =>
-        writeFileSync(join(out, 'index.json'), JSON.stringify({ v: 5, entries: { broken: null } })),
-      /entry "broken" is not an object with string id, title and type/,
-    ],
-    [
-      'an index.json entry has no type',
-      ({ out }) =>
-        writeFileSync(
-          join(out, 'index.json'),
-          JSON.stringify({ v: 5, entries: { 'a--docs': { ...ENTRY, type: undefined } } }),
-        ),
-      /entry "a--docs" is not an object with string id, title and type/,
-    ],
-    [
-      'an index.json entry has an unknown type',
-      ({ out }) =>
-        writeFileSync(
-          join(out, 'index.json'),
-          JSON.stringify({ v: 5, entries: { 'a--docs': { ...ENTRY, type: 'invalid' } } }),
-        ),
-      /entry "a--docs" has unknown type "invalid"/,
-    ],
-    [
       'index.html is empty in the output',
       ({ out }) => writeFileSync(join(out, 'index.html'), ''),
       /index\.html is not a non-empty regular file/,
@@ -211,30 +149,6 @@ try {
       'a linked sheet is empty in the output',
       ({ out }) => writeFileSync(join(out, version, 'global.css'), ''),
       /not non-empty regular files in .*global\.css/,
-    ],
-    ...['id', 'title', 'importPath'].map((field) => [
-      `an index.json entry has a blank ${field}`,
-      ({ out }) =>
-        writeFileSync(
-          join(out, 'index.json'),
-          JSON.stringify({ v: 5, entries: { 'a--docs': { ...ENTRY, [field]: '  ' } } }),
-        ),
-      new RegExp(`entry "a--docs" has a blank or missing ${field}`),
-    ]),
-    [
-      'an index.json entry key differs from its id',
-      ({ out }) =>
-        writeFileSync(join(out, 'index.json'), JSON.stringify({ v: 5, entries: { wrong: ENTRY } })),
-      /entry "wrong" has id "a--docs"/,
-    ],
-    [
-      'an index.json entry has no importPath',
-      ({ out }) =>
-        writeFileSync(
-          join(out, 'index.json'),
-          JSON.stringify({ v: 5, entries: { 'a--docs': { ...ENTRY, importPath: undefined } } }),
-        ),
-      /entry "a--docs" has a blank or missing importPath/,
     ],
     [
       'index.html missing from the output',
@@ -310,6 +224,28 @@ try {
     console.log(
       `${ok ? 'ok  ' : 'FAIL'} generator refuses: ${what}${ok ? '' : ` (exit ${status}: ${stderr.trim()})`}`,
     );
+    rmSync(out, { recursive: true, force: true });
+    rmSync(caseDir, { recursive: true, force: true });
+  }
+
+  // Links are URL-encoded per path segment: a brand file named logo#dark.svg
+  // must be linked as logo%23dark.svg, not as /brand/logo plus a fragment.
+  {
+    const out = mkdtempSync(join(dir, 'out-'));
+    const caseDir = mkdtempSync(join(dir, 'pub-'));
+    cpSync(docroot, out, { recursive: true });
+    rmSync(join(out, 'llms.txt'));
+    cpSync(pub, caseDir, { recursive: true });
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+    writeFileSync(join(caseDir, 'brand', 'logo#dark.svg'), svg);
+    writeFileSync(join(out, 'brand', 'logo#dark.svg'), svg);
+    execFileSync(process.execPath, [generator, out, `--public=${caseDir}`], {
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+    const text = readFileSync(join(out, 'llms.txt'), 'utf8');
+    const ok = text.includes('/brand/logo%23dark.svg\n') && !text.includes('logo#dark');
+    if (!ok) failures++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} generator encodes logo#dark.svg as logo%23dark.svg`);
     rmSync(out, { recursive: true, force: true });
     rmSync(caseDir, { recursive: true, force: true });
   }
