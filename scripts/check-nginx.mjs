@@ -27,6 +27,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+
+// Escapes every regular-expression metacharacter, backslash included.
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 import { fileURLToPath } from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -152,7 +155,7 @@ try {
     [
       'global.css missing from the version',
       ({ pub: p }) => rmSync(join(p, version, 'global.css')),
-      new RegExp(`global\\.css is required in ${version.replace(/\./g, '\\.')}/`),
+      new RegExp(`global\\.css is required in ${escapeRegExp(version)}/`),
     ],
     [
       'mctl.css missing from the unversioned sheets',
@@ -162,7 +165,7 @@ try {
     [
       'a versioned sheet missing from the output',
       ({ out }) => rmSync(join(out, version, 'site.css')),
-      new RegExp(`not regular files in .*${version.replace(/\./g, '\\.')}/site\\.css`),
+      new RegExp(`not regular files in .*${escapeRegExp(version)}/site\\.css`),
     ],
     [
       'a font missing from the output',
