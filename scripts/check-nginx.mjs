@@ -17,6 +17,7 @@ import { execFileSync } from 'node:child_process';
 import {
   chmodSync,
   cpSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -60,10 +61,11 @@ const opened = (p) => {
   if (dirEntry) for (const f of readdirSync(p)) opened(join(p, f));
 };
 
-// The first symlink under dir, or null. check:nginx refuses to copy, chmod or
+// The first symlink at or under dir (dir itself included), or null. check:nginx refuses to copy, chmod or
 // write into a tree that has one, so no file outside it can be read or
 // changed through a link; build-llms-txt.mjs applies the same rule.
 const firstSymlink = (d) => {
+  if (lstatSync(d).isSymbolicLink()) return d;
   for (const e of readdirSync(d, { withFileTypes: true })) {
     const p = join(d, e.name);
     if (e.isSymbolicLink()) return p;
@@ -318,6 +320,12 @@ try {
       rmSync(out, { recursive: true, force: true });
       rmSync(caseDir, { recursive: true, force: true });
     }
+    // The public directory itself as a link is caught too.
+    const linkedPublic = join(outside, 'public-link');
+    symlinkSync(dir, linkedPublic);
+    const okTop = firstSymlink(linkedPublic) === linkedPublic;
+    if (!okTop) failures++;
+    console.log(`${okTop ? 'ok  ' : 'FAIL'} a public dir that is itself a symlink is refused`);
   }
 
   if (llms.split('\n')[0] !== LLMS_FIRST_LINE)
