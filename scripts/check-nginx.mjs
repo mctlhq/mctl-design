@@ -49,18 +49,13 @@ const opened = (p) => {
   if (statSync(p).isDirectory()) for (const f of readdirSync(p)) opened(join(p, f));
 };
 
-// [path, expected status, expected content-type prefix or null, body check]
+// [path, expected status, exact content-type or null, check(body, headers)]
 const cases = [
   ['/', 200, 'text/html', (b) => b === SHELL],
   ['/iframe.html', 200, 'text/html', (b) => b.includes('frame')],
   ['/some/client/route', 200, 'text/html', (b) => b === SHELL],
   ['/robots.txt', 200, 'text/plain', (b) => /^User-agent: \*\nDisallow: \/iframe\.html\n$/.test(b)],
-  [
-    '/llms.txt',
-    200,
-    'text/plain; charset=utf-8',
-    (b) => b.split('\n')[0] === LLMS_FIRST_LINE && !b.includes('<title>shell'),
-  ],
+  ['/llms.txt', 200, 'text/plain; charset=utf-8', (b) => b === llms],
   ['/index.md', 404, null, (b) => !b.includes('<title>shell')],
   ['/x.md', 404, null, (b) => !b.includes('<title>shell')],
   ['/docs/getting-started.md', 404, null, (b) => !b.includes('<title>shell')],
@@ -80,6 +75,17 @@ const cases = [
   ['/v1.2/some/route', 200, 'text/html', (b) => b === SHELL],
   ['/mctl.css', 200, 'text/css', () => true],
   ['/0.1.0/mctl.css', 200, 'text/css', () => true],
+  // Font licences under a version keep the versioned rule (CORS, immutable):
+  // that regex must stay above the catch-all for extensions.
+  [
+    '/0.1.0/syne-OFL.txt',
+    200,
+    'text/plain',
+    (b, h) =>
+      b === 'licence' &&
+      h.get('access-control-allow-origin') === '*' &&
+      /\bimmutable\b/.test(h.get('cache-control') ?? ''),
+  ],
   ['/favicon.svg', 200, 'image/svg+xml', () => true],
   ['/brand/mark.svg', 200, 'image/svg+xml', () => true],
   ['/index.json', 200, 'application/json', () => true],
@@ -88,6 +94,8 @@ const cases = [
 
 let failures = 0;
 let dir;
+// The generated file, compared byte for byte with what nginx serves.
+let llms;
 // The ID docker create returned, so cleanup only ever removes the container
 // this run made, never one left behind under a similar name.
 let id;
@@ -104,9 +112,13 @@ try {
   writeFileSync(join(docroot, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
   writeFileSync(join(docroot, 'brand', 'mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
   writeFileSync(join(docroot, 'index.json'), '{}');
+  writeFileSync(join(docroot, '0.1.0', 'syne-OFL.txt'), 'licence');
   execFileSync(process.execPath, [join(root, 'scripts', 'build-llms-txt.mjs'), docroot], {
     stdio: ['ignore', 'ignore', 'inherit'],
   });
+  llms = readFileSync(join(docroot, 'llms.txt'), 'utf8');
+  if (llms.split('\n')[0] !== LLMS_FIRST_LINE)
+    throw new Error('llms.txt has an unexpected first line');
   chmodSync(dir, 0o755);
   opened(docroot);
 
@@ -153,7 +165,8 @@ try {
     const res = await fetch(`http://127.0.0.1:${port}${path}`, { redirect: 'manual' });
     const text = await res.text();
     const ct = res.headers.get('content-type') ?? '';
-    const ok = res.status === status && (type === null || ct.startsWith(type)) && body(text);
+    // The whole header, not a prefix: a prefix would pass a wrong charset.
+    const ok = res.status === status && (type === null || ct === type) && body(text, res.headers);
     if (!ok) failures++;
     console.log(
       `${ok ? 'ok  ' : 'FAIL'} ${path} -> ${res.status} ${ct || '-'} (want ${status}${type ? ' ' + type : ''})`,

@@ -48,8 +48,13 @@ const describe = (name) => {
 const pub = join(root, 'apps/storybook/public');
 // In SHEETS order (mctl.css first, it is the one every page needs).
 const order = Object.keys(SHEETS);
+// Regular files only: a directory named x.css would not serve CSS.
+const filesIn = (dir) =>
+  readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isFile())
+    .map((e) => e.name);
 const cssIn = (dir) =>
-  readdirSync(dir)
+  filesIn(dir)
     .filter((f) => f.endsWith('.css'))
     .map((f) => (describe(f), f))
     .sort((a, b) => order.indexOf(a) - order.indexOf(b));
@@ -59,6 +64,11 @@ if (!existsSync(versionDir)) {
 }
 const pinned = cssIn(versionDir);
 const floating = cssIn(pub);
+// Everything else in the version directory: the fonts ecosystem.css loads by
+// relative URL, and their licences.
+const pinnedOther = filesIn(versionDir)
+  .filter((f) => !f.endsWith('.css'))
+  .sort();
 // The font variables the theme defines. mctl.css names the families but
 // carries no @font-face, so a page has to load the fonts itself.
 const fontVars = [
@@ -69,7 +79,7 @@ const fontVars = [
   ),
 ];
 if (!fontVars.length) throw new Error('build-llms-txt: no --font-* variables in mctl.css');
-const brand = readdirSync(join(pub, 'brand')).sort();
+const brand = filesIn(join(pub, 'brand')).sort();
 
 // The Storybook index is a real file in the build output; refuse to point
 // agents at it if this build did not produce one.
@@ -113,6 +123,14 @@ const lines = [
   '',
   ...pinned.map((f) => `- ${base}/${version}/${f}: ${describe(f)}`),
   '',
+  ...(pinnedOther.length
+    ? [
+        `Next to them, the fonts ecosystem.css loads by relative URL and their licences. A page that copies ecosystem.css to its own host copies these from the same version too: ${pinnedOther
+          .map((f) => `${base}/${version}/${f}`)
+          .join(', ')}.`,
+        '',
+      ]
+    : []),
   `Load mctl.css first, then global.css. The same sheets without a version (${floating
     .map((f) => `${base}/${f}`)
     .join(', ')}) follow the main branch and change without notice: use them only for previews.`,
