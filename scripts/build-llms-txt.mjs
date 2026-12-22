@@ -26,6 +26,12 @@ import { fileURLToPath } from 'node:url';
 // existsSync is not enough: a directory named index.json, or a file where the
 // version directory should be, would pass it.
 const isFile = (p) => statSync(p, { throwIfNoEntry: false })?.isFile() ?? false;
+// What the guide links must also have content: a zero-byte sheet or page is
+// as unusable as a missing one.
+const isServable = (p) => {
+  const st = statSync(p, { throwIfNoEntry: false });
+  return Boolean(st?.isFile() && st.size > 0);
+};
 const isDir = (p) => statSync(p, { throwIfNoEntry: false })?.isDirectory() ?? false;
 const fail = (msg) => {
   console.error(`build-llms-txt: ${msg}`);
@@ -115,7 +121,9 @@ if (
 ) {
   fail(`${indexPath} is not a Storybook index (no entries object)`);
 }
-// Each entry as Storybook writes it: an object with a string id, title and type.
+// Each entry as Storybook writes it: an object with a string id, title and a
+// type Storybook 10's index uses (IndexEntry: story, docs, test).
+const ENTRY_TYPES = new Set(['story', 'docs', 'test']);
 for (const [key, entry] of Object.entries(index.entries)) {
   if (
     !entry ||
@@ -124,6 +132,11 @@ for (const [key, entry] of Object.entries(index.entries)) {
   ) {
     fail(
       `${indexPath} entry ${JSON.stringify(key)} is not an object with string id, title and type`,
+    );
+  }
+  if (!ENTRY_TYPES.has(entry.type)) {
+    fail(
+      `${indexPath} entry ${JSON.stringify(key)} has unknown type ${JSON.stringify(entry.type)}`,
     );
   }
 }
@@ -136,11 +149,11 @@ const linked = [
   ...floating,
   ...brand.map((f) => `brand/${f}`),
 ];
-const absent = linked.filter((f) => !isFile(join(outDir, f)));
-if (absent.length) fail(`not regular files in ${outDir}: ${absent.join(', ')}`);
+const absent = linked.filter((f) => !isServable(join(outDir, f)));
+if (absent.length) fail(`not non-empty regular files in ${outDir}: ${absent.join(', ')}`);
 // The guide's first link is the Storybook home page.
-if (!isFile(join(outDir, 'index.html'))) {
-  fail(`${join(outDir, 'index.html')} is not a regular file; run storybook build first`);
+if (!isServable(join(outDir, 'index.html'))) {
+  fail(`${join(outDir, 'index.html')} is not a non-empty regular file; run storybook build first`);
 }
 
 // The font variables the theme defines, read from the copy nginx serves.

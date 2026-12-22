@@ -173,13 +173,32 @@ try {
       /entry "a--docs" is not an object with string id, title and type/,
     ],
     [
-      'index.html missing from the output',
-      ({ out }) => rmSync(join(out, 'index.html')),
-      /index\.html is not a regular file/,
+      'an index.json entry has an unknown type',
+      ({ out }) =>
+        writeFileSync(
+          join(out, 'index.json'),
+          JSON.stringify({ v: 5, entries: { 'a--docs': { ...ENTRY, type: 'invalid' } } }),
+        ),
+      /entry "a--docs" has unknown type "invalid"/,
     ],
     [
-      'the served versioned mctl.css is empty',
-      ({ out }) => writeFileSync(join(out, version, 'mctl.css'), ''),
+      'index.html is empty in the output',
+      ({ out }) => writeFileSync(join(out, 'index.html'), ''),
+      /index\.html is not a non-empty regular file/,
+    ],
+    [
+      'a linked sheet is empty in the output',
+      ({ out }) => writeFileSync(join(out, version, 'global.css'), ''),
+      /not non-empty regular files in .*global\.css/,
+    ],
+    [
+      'index.html missing from the output',
+      ({ out }) => rmSync(join(out, 'index.html')),
+      /index\.html is not a non-empty regular file/,
+    ],
+    [
+      'the served versioned mctl.css is only whitespace',
+      ({ out }) => writeFileSync(join(out, version, 'mctl.css'), ' \n'),
       /mctl\.css is empty/,
     ],
     [
@@ -200,12 +219,12 @@ try {
     [
       'a versioned sheet missing from the output',
       ({ out }) => rmSync(join(out, version, 'site.css')),
-      new RegExp(`not regular files in .*${escapeRegExp(version)}/site\\.css`),
+      new RegExp(`not non-empty regular files in .*${escapeRegExp(version)}/site\\.css`),
     ],
     [
       'a font missing from the output',
       ({ out }) => rmSync(join(out, version, 'syne-latin-wght-normal.woff2')),
-      /not regular files in .*syne-latin-wght-normal\.woff2/,
+      /not non-empty regular files in .*syne-latin-wght-normal\.woff2/,
     ],
     [
       'a sheet that is a directory in the output',
@@ -213,12 +232,12 @@ try {
         rmSync(join(out, version, 'prose.css'));
         mkdirSync(join(out, version, 'prose.css'));
       },
-      /not regular files in .*prose\.css/,
+      /not non-empty regular files in .*prose\.css/,
     ],
     [
       'an unversioned sheet missing from the output',
       ({ out }) => rmSync(join(out, 'global.css')),
-      /not regular files in .*: global\.css/,
+      /not non-empty regular files in .*: global\.css/,
     ],
   ];
   for (const [what, mutate, reason] of refusals) {
