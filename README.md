@@ -74,6 +74,12 @@ moves under you.
 | `https://ui.mctl.ai/{mctl,global,prose,site}.css`        | every merge to `main` | previews, internal tools, seeing a token change land |
 | `@mctlhq/css` on GitHub Packages                         | on a semver tag       | builds that already have a Packages token            |
 
+For AI agents the same facts are at
+[ui.mctl.ai/llms.txt](https://ui.mctl.ai/llms.txt): plain text that
+`build:storybook` writes from this repository (`scripts/build-llms-txt.mjs`),
+so it names the current version and sheets without a hand edit. Storybook
+itself is a JavaScript app; there are no Markdown copies of its pages.
+
 `mctl.css` sets `color-scheme`, so from 0.10.0 importing it also themes the
 page canvas, default text colour and scrollbars. From 0.24.0, with no
 `data-theme` on `<html>`, it follows the system preference (before that it was
