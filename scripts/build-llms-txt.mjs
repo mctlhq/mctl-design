@@ -20,7 +20,7 @@
 // Usage: node scripts/build-llms-txt.mjs <outDir> [--public=<dir>]
 // --public replaces apps/storybook/public as the source of the sheet list;
 // scripts/check-nginx.mjs uses it to test the refusals.
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -74,6 +74,27 @@ const describe = (name) => {
 const pub = publicArg
   ? resolve(publicArg.slice('--public='.length))
   : join(root, 'apps/storybook/public');
+
+// No symlinks in what this reads or what nginx serves. The build has none;
+// one would make the guide describe, and the image serve, a file from
+// somewhere else. Checked before anything is read or written.
+const firstSymlink = (dir) => {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isSymbolicLink()) return p;
+    if (e.isDirectory()) {
+      const found = firstSymlink(p);
+      if (found) return found;
+    }
+  }
+  return null;
+};
+for (const dir of [pub, resolve(outDir)]) {
+  const link = lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()
+    ? dir
+    : isDir(dir) && firstSymlink(dir);
+  if (link) fail(`${link} is a symlink; public/ and the build output must hold only real files`);
+}
 // In SHEETS order (mctl.css first, it is the one every page needs).
 const order = Object.keys(SHEETS);
 // Regular files only: a directory named x.css would not serve CSS.
