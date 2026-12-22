@@ -212,6 +212,24 @@ try {
       ({ out }) => writeFileSync(join(out, version, 'global.css'), ''),
       /not non-empty regular files in .*global\.css/,
     ],
+    ...['id', 'title', 'importPath'].map((field) => [
+      `an index.json entry has a blank ${field}`,
+      ({ out }) =>
+        writeFileSync(
+          join(out, 'index.json'),
+          JSON.stringify({ v: 5, entries: { 'a--docs': { ...ENTRY, [field]: '  ' } } }),
+        ),
+      new RegExp(`entry "a--docs" has a blank or missing ${field}`),
+    ]),
+    [
+      'an index.json entry has no importPath',
+      ({ out }) =>
+        writeFileSync(
+          join(out, 'index.json'),
+          JSON.stringify({ v: 5, entries: { 'a--docs': { ...ENTRY, importPath: undefined } } }),
+        ),
+      /entry "a--docs" has a blank or missing importPath/,
+    ],
     [
       'index.html missing from the output',
       ({ out }) => rmSync(join(out, 'index.html')),

@@ -127,9 +127,11 @@ if (
 if (index.v !== 5)
   fail(`${indexPath} is not a version 5 Storybook index (v is ${JSON.stringify(index.v)})`);
 if (!Object.keys(index.entries).length) fail(`${indexPath} has no entries`);
-// Each entry as Storybook writes it: an object with a string id, title and a
-// type Storybook 10's index uses (IndexEntry: story, docs, test).
-const ENTRY_TYPES = new Set(['story', 'docs', 'test']);
+// Each entry as Storybook 10 writes it (storybook/dist types: BaseIndexEntry
+// plus StoryIndexEntry or DocsIndexEntry): an object whose type is story or
+// docs, with id, title and importPath as non-empty strings.
+const ENTRY_TYPES = new Set(['story', 'docs']);
+const nonBlank = (v) => typeof v === 'string' && v.trim() !== '';
 for (const [key, entry] of Object.entries(index.entries)) {
   if (
     !entry ||
@@ -144,6 +146,11 @@ for (const [key, entry] of Object.entries(index.entries)) {
     fail(
       `${indexPath} entry ${JSON.stringify(key)} has unknown type ${JSON.stringify(entry.type)}`,
     );
+  }
+  for (const field of ['id', 'title', 'importPath']) {
+    if (!nonBlank(entry[field])) {
+      fail(`${indexPath} entry ${JSON.stringify(key)} has a blank or missing ${field}`);
+    }
   }
 }
 
