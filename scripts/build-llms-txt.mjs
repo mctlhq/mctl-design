@@ -27,10 +27,12 @@ import { fileURLToPath } from 'node:url';
 // version directory should be, would pass it.
 const isFile = (p) => statSync(p, { throwIfNoEntry: false })?.isFile() ?? false;
 // What the guide links must also have content: a zero-byte sheet or page is
-// as unusable as a missing one.
+// as unusable as a missing one, and so is a text file of only whitespace.
+const TEXT = /\.(?:css|html|txt|svg)$/;
 const isServable = (p) => {
   const st = statSync(p, { throwIfNoEntry: false });
-  return Boolean(st?.isFile() && st.size > 0);
+  if (!st?.isFile() || st.size === 0) return false;
+  return !TEXT.test(p) || readFileSync(p, 'utf8').trim() !== '';
 };
 const isDir = (p) => statSync(p, { throwIfNoEntry: false })?.isDirectory() ?? false;
 const fail = (msg) => {
@@ -121,6 +123,10 @@ if (
 ) {
   fail(`${indexPath} is not a Storybook index (no entries object)`);
 }
+// The index format this guide describes: version 5, as Storybook 10 writes.
+if (index.v !== 5)
+  fail(`${indexPath} is not a version 5 Storybook index (v is ${JSON.stringify(index.v)})`);
+if (!Object.keys(index.entries).length) fail(`${indexPath} has no entries`);
 // Each entry as Storybook writes it: an object with a string id, title and a
 // type Storybook 10's index uses (IndexEntry: story, docs, test).
 const ENTRY_TYPES = new Set(['story', 'docs', 'test']);
@@ -160,7 +166,6 @@ if (!isServable(join(outDir, 'index.html'))) {
 // mctl.css names the families but carries no @font-face, so a page has to
 // load the fonts itself.
 const servedMctl = readFileSync(join(outDir, version, 'mctl.css'), 'utf8');
-if (!servedMctl.trim()) fail(`${join(outDir, version, 'mctl.css')} is empty`);
 const fontVars = [...new Set([...servedMctl.matchAll(/(--font-[a-z]+):/g)].map((m) => m[1]))];
 if (!fontVars.length) fail(`no --font-* variables in ${join(outDir, version, 'mctl.css')}`);
 

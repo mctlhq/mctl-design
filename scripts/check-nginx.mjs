@@ -153,6 +153,27 @@ try {
       /index\.json is not a Storybook index/,
     ],
     [
+      'index.json has no version',
+      ({ out }) =>
+        writeFileSync(join(out, 'index.json'), JSON.stringify({ entries: { 'a--docs': ENTRY } })),
+      /index\.json is not a version 5 Storybook index \(v is undefined\)/,
+    ],
+    [
+      'index.json has an empty entries object',
+      ({ out }) => writeFileSync(join(out, 'index.json'), JSON.stringify({ v: 5, entries: {} })),
+      /index\.json has no entries/,
+    ],
+    [
+      'index.html is only whitespace in the output',
+      ({ out }) => writeFileSync(join(out, 'index.html'), ' \n\t'),
+      /index\.html is not a non-empty regular file/,
+    ],
+    [
+      'a linked sheet is only whitespace in the output',
+      ({ out }) => writeFileSync(join(out, 'global.css'), '\n  \n'),
+      /not non-empty regular files in .*: global\.css/,
+    ],
+    [
       'index.json entries is an array',
       ({ out }) => writeFileSync(join(out, 'index.json'), '{"v":5,"entries":[]}'),
       /index\.json is not a Storybook index/,
@@ -199,7 +220,7 @@ try {
     [
       'the served versioned mctl.css is only whitespace',
       ({ out }) => writeFileSync(join(out, version, 'mctl.css'), ' \n'),
-      /mctl\.css is empty/,
+      /not non-empty regular files in .*mctl\.css/,
     ],
     [
       'the served versioned mctl.css has no font variables',
