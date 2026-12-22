@@ -93,16 +93,6 @@ for (const [where, list] of [
 const pinnedOther = filesIn(versionDir)
   .filter((f) => !f.endsWith('.css'))
   .sort();
-// The font variables the theme defines. mctl.css names the families but
-// carries no @font-face, so a page has to load the fonts itself.
-const fontVars = [
-  ...new Set(
-    [...readFileSync(join(versionDir, 'mctl.css'), 'utf8').matchAll(/(--font-[a-z]+):/g)].map(
-      (m) => m[1],
-    ),
-  ),
-];
-if (!fontVars.length) fail('no --font-* variables in mctl.css');
 const brand = filesIn(join(pub, 'brand')).sort();
 
 // The Storybook index must be the file Storybook writes: a regular file
@@ -125,6 +115,18 @@ if (
 ) {
   fail(`${indexPath} is not a Storybook index (no entries object)`);
 }
+// Each entry as Storybook writes it: an object with a string id, title and type.
+for (const [key, entry] of Object.entries(index.entries)) {
+  if (
+    !entry ||
+    typeof entry !== 'object' ||
+    !['id', 'title', 'type'].every((k) => typeof entry[k] === 'string')
+  ) {
+    fail(
+      `${indexPath} entry ${JSON.stringify(key)} is not an object with string id, title and type`,
+    );
+  }
+}
 
 // Every file the guide links must be in the build output itself, not only in
 // the public directory it was copied from.
@@ -136,6 +138,18 @@ const linked = [
 ];
 const absent = linked.filter((f) => !isFile(join(outDir, f)));
 if (absent.length) fail(`not regular files in ${outDir}: ${absent.join(', ')}`);
+// The guide's first link is the Storybook home page.
+if (!isFile(join(outDir, 'index.html'))) {
+  fail(`${join(outDir, 'index.html')} is not a regular file; run storybook build first`);
+}
+
+// The font variables the theme defines, read from the copy nginx serves.
+// mctl.css names the families but carries no @font-face, so a page has to
+// load the fonts itself.
+const servedMctl = readFileSync(join(outDir, version, 'mctl.css'), 'utf8');
+if (!servedMctl.trim()) fail(`${join(outDir, version, 'mctl.css')} is empty`);
+const fontVars = [...new Set([...servedMctl.matchAll(/(--font-[a-z]+):/g)].map((m) => m[1]))];
+if (!fontVars.length) fail(`no --font-* variables in ${join(outDir, version, 'mctl.css')}`);
 
 const packages = readdirSync(join(root, 'packages'))
   .sort()

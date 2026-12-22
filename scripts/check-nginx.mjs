@@ -46,6 +46,8 @@ if (!image) {
   process.exit(1);
 }
 
+// One entry in the shape Storybook writes to index.json.
+const ENTRY = { id: 'a--docs', title: 'A', name: 'Docs', importPath: './a.mdx', type: 'docs' };
 const SHELL = '<!doctype html><title>shell</title>';
 const LLMS_FIRST_LINE = '# MCTL design system (ui.mctl.ai)';
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
@@ -118,7 +120,10 @@ try {
   writeFileSync(join(docroot, 'iframe.html'), '<!doctype html><title>frame</title>');
   writeFileSync(join(docroot, '0.1.0', 'mctl.css'), 'a{}');
   writeFileSync(join(docroot, 'brand', 'mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
-  writeFileSync(join(docroot, 'index.json'), '{"v":5,"entries":{}}');
+  writeFileSync(
+    join(docroot, 'index.json'),
+    JSON.stringify({ v: 5, entries: { 'a--docs': ENTRY } }),
+  );
   writeFileSync(join(docroot, '0.1.0', 'syne-OFL.txt'), 'licence');
   execFileSync(process.execPath, [generator, docroot], {
     stdio: ['ignore', 'ignore', 'inherit'],
@@ -151,6 +156,36 @@ try {
       'index.json entries is an array',
       ({ out }) => writeFileSync(join(out, 'index.json'), '{"v":5,"entries":[]}'),
       /index\.json is not a Storybook index/,
+    ],
+    [
+      'an index.json entry is null',
+      ({ out }) =>
+        writeFileSync(join(out, 'index.json'), JSON.stringify({ v: 5, entries: { broken: null } })),
+      /entry "broken" is not an object with string id, title and type/,
+    ],
+    [
+      'an index.json entry has no type',
+      ({ out }) =>
+        writeFileSync(
+          join(out, 'index.json'),
+          JSON.stringify({ v: 5, entries: { 'a--docs': { ...ENTRY, type: undefined } } }),
+        ),
+      /entry "a--docs" is not an object with string id, title and type/,
+    ],
+    [
+      'index.html missing from the output',
+      ({ out }) => rmSync(join(out, 'index.html')),
+      /index\.html is not a regular file/,
+    ],
+    [
+      'the served versioned mctl.css is empty',
+      ({ out }) => writeFileSync(join(out, version, 'mctl.css'), ''),
+      /mctl\.css is empty/,
+    ],
+    [
+      'the served versioned mctl.css has no font variables',
+      ({ out }) => writeFileSync(join(out, version, 'mctl.css'), ':root{--x:1}'),
+      /no --font-\* variables in .*mctl\.css/,
     ],
     [
       'global.css missing from the version',
