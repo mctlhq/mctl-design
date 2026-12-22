@@ -152,6 +152,10 @@ for (const [key, entry] of Object.entries(index.entries)) {
       fail(`${indexPath} entry ${JSON.stringify(key)} has a blank or missing ${field}`);
     }
   }
+  // Storybook keys each entry by its id; lookups by story id rely on it.
+  if (entry.id !== key) {
+    fail(`${indexPath} entry ${JSON.stringify(key)} has id ${JSON.stringify(entry.id)}`);
+  }
 }
 
 // Every file the guide links must be in the build output itself, not only in

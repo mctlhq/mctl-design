@@ -222,6 +222,12 @@ try {
       new RegExp(`entry "a--docs" has a blank or missing ${field}`),
     ]),
     [
+      'an index.json entry key differs from its id',
+      ({ out }) =>
+        writeFileSync(join(out, 'index.json'), JSON.stringify({ v: 5, entries: { wrong: ENTRY } })),
+      /entry "wrong" has id "a--docs"/,
+    ],
+    [
       'an index.json entry has no importPath',
       ({ out }) =>
         writeFileSync(
