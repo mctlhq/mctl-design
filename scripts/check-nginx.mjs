@@ -117,6 +117,22 @@ try {
     stdio: ['ignore', 'ignore', 'inherit'],
   });
   llms = readFileSync(join(docroot, 'llms.txt'), 'utf8');
+  // The generator must refuse an index.json that is not a file: it would
+  // advertise a Storybook index nginx cannot serve.
+  const bad = join(dir, 'bad');
+  mkdirSync(join(bad, 'index.json'), { recursive: true });
+  let refused = false;
+  try {
+    execFileSync(process.execPath, [join(root, 'scripts', 'build-llms-txt.mjs'), bad], {
+      stdio: 'ignore',
+    });
+  } catch {
+    refused = true;
+  }
+  if (!refused || readdirSync(bad).includes('llms.txt')) {
+    throw new Error('build-llms-txt accepted a directory named index.json');
+  }
+  rmSync(bad, { recursive: true, force: true });
   if (llms.split('\n')[0] !== LLMS_FIRST_LINE)
     throw new Error('llms.txt has an unexpected first line');
   chmodSync(dir, 0o755);

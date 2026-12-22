@@ -12,7 +12,12 @@
 // what it describes does.
 //
 // Usage: node scripts/build-llms-txt.mjs <outDir>
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+
+// existsSync is not enough: a directory named index.json, or a file where the
+// version directory should be, would pass it.
+const isFile = (p) => statSync(p, { throwIfNoEntry: false })?.isFile() ?? false;
+const isDir = (p) => statSync(p, { throwIfNoEntry: false })?.isDirectory() ?? false;
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -59,7 +64,7 @@ const cssIn = (dir) =>
     .map((f) => (describe(f), f))
     .sort((a, b) => order.indexOf(a) - order.indexOf(b));
 const versionDir = join(pub, version);
-if (!existsSync(versionDir)) {
+if (!isDir(versionDir)) {
   throw new Error(`build-llms-txt: ${versionDir} is missing; run pnpm build first`);
 }
 const pinned = cssIn(versionDir);
@@ -83,7 +88,7 @@ const brand = filesIn(join(pub, 'brand')).sort();
 
 // The Storybook index is a real file in the build output; refuse to point
 // agents at it if this build did not produce one.
-if (!existsSync(join(outDir, 'index.json'))) {
+if (!isFile(join(outDir, 'index.json'))) {
   throw new Error(
     `build-llms-txt: ${join(outDir, 'index.json')} is missing; run storybook build first`,
   );
