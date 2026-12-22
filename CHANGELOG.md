@@ -18,7 +18,7 @@ headings below and are all included in 0.8.0.
 
 ### Fixed
 
-- `ui.mctl.ai` no longer answers unknown file-looking paths (`/sitemap.xml`, `/index.md`, `*.txt`, `*.ico`, `*.map`, `*.html`) with the Storybook page and HTTP 200; they are 404. Paths without an extension still open Storybook. `pnpm check:nginx` (in CI) runs the real `nginx.conf` in the runtime image to keep it so.
+- `ui.mctl.ai` no longer answers unknown paths with a file extension (`/sitemap.xml`, `/index.md`, `/favicon.ico`, `/x.pdf`, any other) with the Storybook page and HTTP 200; they are 404. Paths without an extension still open Storybook. `pnpm check:nginx` (in CI) runs the real `nginx.conf` in the runtime image to keep it so.
 
 ## 0.27.0 — 2026-12-19
 

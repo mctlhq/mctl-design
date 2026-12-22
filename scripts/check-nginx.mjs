@@ -39,40 +39,14 @@ if (!image) {
   process.exit(1);
 }
 
-const dir = mkdtempSync(join(tmpdir(), 'check-nginx-'));
-const docroot = join(dir, 'html');
-mkdirSync(join(docroot, '0.1.0'), { recursive: true });
-mkdirSync(join(docroot, 'brand'));
 const SHELL = '<!doctype html><title>shell</title>';
-writeFileSync(join(docroot, 'index.html'), SHELL);
-writeFileSync(join(docroot, 'iframe.html'), '<!doctype html><title>frame</title>');
-writeFileSync(join(docroot, 'mctl.css'), 'a{}');
-writeFileSync(join(docroot, '0.1.0', 'mctl.css'), 'a{}');
-writeFileSync(join(docroot, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
-writeFileSync(join(docroot, 'brand', 'mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
-writeFileSync(join(docroot, 'index.json'), '{}');
-execFileSync(process.execPath, [join(root, 'scripts', 'build-llms-txt.mjs'), docroot], {
-  stdio: ['ignore', 'ignore', 'inherit'],
-});
 const LLMS_FIRST_LINE = '# MCTL design system (ui.mctl.ai)';
+const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
 // nginx-unprivileged runs as uid 101 and docker cp keeps the local owner,
 // so everything copied in must be world-readable.
 const opened = (p) => {
   chmodSync(p, statSync(p).isDirectory() ? 0o755 : 0o644);
   if (statSync(p).isDirectory()) for (const f of readdirSync(p)) opened(join(p, f));
-};
-chmodSync(dir, 0o755);
-opened(docroot);
-
-const name = `check-nginx-${process.pid}`;
-const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
-const cleanup = () => {
-  try {
-    docker('rm', '-f', name);
-  } catch {
-    // never started
-  }
-  rmSync(dir, { recursive: true, force: true });
 };
 
 // [path, expected status, expected content-type prefix or null, body check]
@@ -99,6 +73,11 @@ const cases = [
   ['/does-not-exist.txt', 404, null, (b) => !b.includes('<title>shell')],
   ['/missing/page.html', 404, null, (b) => !b.includes('<title>shell')],
   ['/missing.js', 404, null, (b) => !b.includes('<title>shell')],
+  // Any extension, not an allowlist of them.
+  ['/missing.pdf', 404, null, (b) => !b.includes('<title>shell')],
+  ['/x.foo', 404, null, (b) => !b.includes('<title>shell')],
+  // A dot in a directory is not an extension: still a client route.
+  ['/v1.2/some/route', 200, 'text/html', (b) => b === SHELL],
   ['/mctl.css', 200, 'text/css', () => true],
   ['/0.1.0/mctl.css', 200, 'text/css', () => true],
   ['/favicon.svg', 200, 'image/svg+xml', () => true],
@@ -108,12 +87,34 @@ const cases = [
 ];
 
 let failures = 0;
+let dir;
+// The ID docker create returned, so cleanup only ever removes the container
+// this run made, never one left behind under a similar name.
+let id;
 try {
+  // Fixture docroot. Inside the try, so a generator failure still removes it.
+  dir = mkdtempSync(join(tmpdir(), 'check-nginx-'));
+  const docroot = join(dir, 'html');
+  mkdirSync(join(docroot, '0.1.0'), { recursive: true });
+  mkdirSync(join(docroot, 'brand'));
+  writeFileSync(join(docroot, 'index.html'), SHELL);
+  writeFileSync(join(docroot, 'iframe.html'), '<!doctype html><title>frame</title>');
+  writeFileSync(join(docroot, 'mctl.css'), 'a{}');
+  writeFileSync(join(docroot, '0.1.0', 'mctl.css'), 'a{}');
+  writeFileSync(join(docroot, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+  writeFileSync(join(docroot, 'brand', 'mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+  writeFileSync(join(docroot, 'index.json'), '{}');
+  execFileSync(process.execPath, [join(root, 'scripts', 'build-llms-txt.mjs'), docroot], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  chmodSync(dir, 0o755);
+  opened(docroot);
+
   // docker cp, not bind mounts: a bind mount only works when the docker host
   // shares the path, and macOS temp dirs (/var/folders) are not shared with
   // Docker Desktop or colima, which served an empty docroot there. cp works
   // against any docker host. The files land where the Dockerfile puts them.
-  docker('create', '--name', name, '-p', '127.0.0.1::8080', image);
+  id = docker('create', '-p', '127.0.0.1::8080', image);
   const snippets = join(dir, 'snippets');
   mkdirSync(snippets);
   writeFileSync(
@@ -121,10 +122,10 @@ try {
     readFileSync(join(root, 'security-headers.conf')),
   );
   opened(snippets);
-  docker('cp', join(root, 'nginx.conf'), `${name}:/etc/nginx/conf.d/default.conf`);
-  docker('cp', snippets, `${name}:/etc/nginx/`);
-  docker('cp', `${docroot}/.`, `${name}:/usr/share/nginx/html`);
-  docker('start', name);
+  docker('cp', join(root, 'nginx.conf'), `${id}:/etc/nginx/conf.d/default.conf`);
+  docker('cp', snippets, `${id}:/etc/nginx/`);
+  docker('cp', `${docroot}/.`, `${id}:/usr/share/nginx/html`);
+  docker('start', id);
   // The published port can be unreadable for a moment after `run -d`, and an
   // empty answer turns into http://127.0.0.1:/ (port 80). Poll for a number.
   let port = '';
@@ -132,7 +133,7 @@ try {
   let lastErr;
   for (let i = 0; i < 100 && !up; i++) {
     if (!/^\d+$/.test(port)) {
-      port = docker('port', name, '8080/tcp').split('\n')[0].split(':').pop();
+      port = docker('port', id, '8080/tcp').split('\n')[0].split(':').pop();
     }
     if (/^\d+$/.test(port)) {
       try {
@@ -144,7 +145,7 @@ try {
     if (!up) await new Promise((r) => setTimeout(r, 200));
   }
   if (!up) {
-    console.error(docker('logs', name), String(lastErr?.cause ?? lastErr ?? 'no port'));
+    console.error(docker('logs', id), String(lastErr?.cause ?? lastErr ?? 'no port'));
     throw new Error('nginx did not come up (config rejected?)');
   }
 
@@ -159,7 +160,14 @@ try {
     );
   }
 } finally {
-  cleanup();
+  if (id) {
+    try {
+      docker('rm', '-f', id);
+    } catch {
+      // already gone
+    }
+  }
+  if (dir) rmSync(dir, { recursive: true, force: true });
 }
 
 if (failures) {
