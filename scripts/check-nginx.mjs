@@ -22,7 +22,9 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  lstatSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -51,9 +53,13 @@ const LLMS_FIRST_LINE = '# MCTL design system (ui.mctl.ai)';
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
 // nginx-unprivileged runs as uid 101 and docker cp keeps the local owner,
 // so everything copied in must be world-readable.
+// lstat, never stat: a symlink is skipped, so chmod never reaches through it
+// to a file outside the docroot. The copies below dereference links anyway.
 const opened = (p) => {
-  chmodSync(p, statSync(p).isDirectory() ? 0o755 : 0o644);
-  if (statSync(p).isDirectory()) for (const f of readdirSync(p)) opened(join(p, f));
+  const st = lstatSync(p);
+  if (st.isSymbolicLink()) return;
+  chmodSync(p, st.isDirectory() ? 0o755 : 0o644);
+  if (st.isDirectory()) for (const f of readdirSync(p)) opened(join(p, f));
 };
 
 // [path, expected status, exact content-type or null, check(body, headers)]
@@ -101,6 +107,8 @@ const cases = [
 
 let failures = 0;
 let dir;
+// Holds the symlink test's 0600 target, outside every docroot.
+let outside;
 // The generated file, compared byte for byte with what nginx serves.
 let llms;
 // The ID docker create returned, so cleanup only ever removes the container
@@ -112,7 +120,7 @@ try {
   // the Storybook build adds. Inside the try, so a failure still removes it.
   dir = mkdtempSync(join(tmpdir(), 'check-nginx-'));
   const docroot = join(dir, 'html');
-  cpSync(pub, docroot, { recursive: true });
+  cpSync(pub, docroot, { recursive: true, dereference: true });
   mkdirSync(join(docroot, '0.1.0'), { recursive: true });
   writeFileSync(join(docroot, 'index.html'), SHELL);
   writeFileSync(join(docroot, 'iframe.html'), '<!doctype html><title>frame</title>');
@@ -202,9 +210,9 @@ try {
   for (const [what, mutate, reason] of refusals) {
     const out = mkdtempSync(join(dir, 'out-'));
     const caseDir = mkdtempSync(join(dir, 'pub-'));
-    cpSync(docroot, out, { recursive: true });
+    cpSync(docroot, out, { recursive: true, dereference: true });
     rmSync(join(out, 'llms.txt'));
-    cpSync(pub, caseDir, { recursive: true });
+    cpSync(pub, caseDir, { recursive: true, dereference: true });
     mutate({ out, pub: caseDir });
     // Refused means the generator ran and exited 1 with this reason, not that
     // the process could not be started or failed for another reason.
@@ -233,9 +241,9 @@ try {
   {
     const out = mkdtempSync(join(dir, 'out-'));
     const caseDir = mkdtempSync(join(dir, 'pub-'));
-    cpSync(docroot, out, { recursive: true });
+    cpSync(docroot, out, { recursive: true, dereference: true });
     rmSync(join(out, 'llms.txt'));
-    cpSync(pub, caseDir, { recursive: true });
+    cpSync(pub, caseDir, { recursive: true, dereference: true });
     const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
     writeFileSync(join(caseDir, 'brand', 'logo#dark.svg'), svg);
     writeFileSync(join(out, 'brand', 'logo#dark.svg'), svg);
@@ -251,6 +259,33 @@ try {
   }
   if (llms.split('\n')[0] !== LLMS_FIRST_LINE)
     throw new Error('llms.txt has an unexpected first line');
+
+  // A symlink in public/ must neither be copied as a link nor let opened()
+  // chmod its target: a 0600 file outside the docroot stays 0600.
+  {
+    outside = mkdtempSync(join(tmpdir(), 'check-nginx-outside-'));
+    const secret = join(outside, 'secret.svg');
+    writeFileSync(secret, '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    chmodSync(secret, 0o600);
+    const src = join(outside, 'public');
+    mkdirSync(src);
+    symlinkSync(secret, join(src, 'link.svg'));
+    const copied = join(dir, 'copied');
+    cpSync(src, copied, { recursive: true, dereference: true });
+    // And a link left in place: opened() has to skip it.
+    symlinkSync(secret, join(copied, 'still-a-link.svg'));
+    opened(copied);
+    const ok =
+      (statSync(secret).mode & 0o777) === 0o600 &&
+      !lstatSync(join(copied, 'link.svg')).isSymbolicLink() &&
+      lstatSync(join(copied, 'still-a-link.svg')).isSymbolicLink();
+    if (!ok) failures++;
+    console.log(
+      `${ok ? 'ok  ' : 'FAIL'} symlinks: copied as files, never chmodded through (target ${(statSync(secret).mode & 0o777).toString(8)})`,
+    );
+    rmSync(copied, { recursive: true, force: true });
+  }
+
   chmodSync(dir, 0o755);
   opened(docroot);
 
@@ -313,6 +348,7 @@ try {
     }
   }
   if (dir) rmSync(dir, { recursive: true, force: true });
+  if (outside) rmSync(outside, { recursive: true, force: true });
 }
 
 if (failures) {
