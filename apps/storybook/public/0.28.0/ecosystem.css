@@ -25,8 +25,8 @@
   --mx-muted: #555962;
   --mx-soft: #efeee9;
   --mx-line: #dfdfda;
-  --mx-accent: #bc3d1d;
-  --mx-mark: #b83d28;
+  --mx-accent: #191a1c;
+  --mx-mark: #191a1c;
   --mx-blue: #1178b4;
   --mx-violet: #7641ca;
   --mx-amber: #b55a10;
@@ -62,8 +62,8 @@
   --mx-muted: #b8bcc3;
   --mx-soft: #25292e;
   --mx-line: #35393e;
-  --mx-accent: #ff9171;
-  --mx-mark: #ed6547;
+  --mx-accent: #f6f5f2;
+  --mx-mark: #f6f5f2;
   --mx-blue: #61bffc;
   --mx-violet: #b596ff;
   --mx-amber: #ffad5e;
@@ -81,8 +81,8 @@
     --mx-muted: #b8bcc3;
     --mx-soft: #25292e;
     --mx-line: #35393e;
-    --mx-accent: #ff9171;
-    --mx-mark: #ed6547;
+    --mx-accent: #f6f5f2;
+    --mx-mark: #f6f5f2;
     --mx-blue: #61bffc;
     --mx-violet: #b596ff;
     --mx-amber: #ffad5e;
@@ -292,8 +292,8 @@
     border: 2px solid Highlight;
   }
 }
-/* Hover never turns text into the accent: the accent marks the action and the
-   current page. A link keeps its ink and gets a thin line; the wordmark dims. */
+/* No color on hover: a link goes to ink with a thin line, the wordmark dims.
+   The current page has a thicker line. */
 .mx-head :where(a, button):hover,
 .mx-foot a:hover {
   color: var(--mx-ink);
@@ -311,7 +311,11 @@
 }
 .mx-links > :is([aria-current='page'], [aria-current='true']),
 .mx-picker :is([aria-current='page'], [aria-current='true']) {
-  color: var(--mx-accent);
+  color: var(--mx-ink);
+}
+.mx-links > :is([aria-current='page'], [aria-current='true']) {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.35em;
 }
 /* Only the visible trigger generates a box. Switching breakpoints
    while the directory is open transfers the named anchor with it. */
@@ -478,7 +482,7 @@
   cursor: pointer;
 }
 .mx-button:hover {
-  filter: brightness(1.08);
+  background: color-mix(in srgb, var(--mx-mark) 86%, var(--mx-paper));
 }
 .mx-button--quiet {
   border-color: var(--mx-line);
@@ -487,7 +491,7 @@
 }
 .mx-button--quiet:hover {
   border-color: var(--mx-muted);
-  filter: none;
+  background: none;
 }
 .mx-sub .mx-button {
   min-height: 40px;
@@ -1023,7 +1027,7 @@
   color: var(--mx-muted);
 }
 .mx-site .mx-callout--warn {
-  border-color: var(--mx-mark);
+  border-color: var(--mx-amber);
 }
 .mx-site .mx-callout > :last-child {
   margin-bottom: 0;

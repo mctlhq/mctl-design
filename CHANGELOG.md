@@ -15,7 +15,9 @@ headings below and are all included in 0.8.0.
 
 ### Changed
 
-- `ecosystem.css`: hover no longer turns text into the accent color. Links in the header, the section bar, the footer and `.mx-note` go to the ink color, with a thin underline; links in text keep their color and get a solid underline; the wordmark dims. The accent stays for buttons, the current page and focus rings.
+- `publicSitePalette`: `accent` and `mark` are now the ink color, so public sites have no orange buttons, current items, focus rings or link underlines. Buttons are light on dark and dark on light. The variable names stay. The dashboard and `data-accent` are not affected.
+- `ecosystem.css`: links in the header, the section bar, the footer and `.mx-note` go to ink with a thin underline on hover; the current page has a 2px underline; the wordmark dims.
+- `ecosystem.css`: `.mx-callout--warn` has an amber border.
 
 ### Added
 
