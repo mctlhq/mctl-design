@@ -258,8 +258,23 @@
     border: 2px solid Highlight;
   }
 }
-.mx-head :is(a, button):hover,
-.mx-foot a:hover,
+/* Hover never turns text into the accent: the accent marks the action and the
+   current page. A link keeps its ink and gets a thin line; the wordmark dims. */
+.mx-head :where(a, button):hover,
+.mx-foot a:hover {
+  color: var(--mx-ink);
+}
+.mx-links > a:not([aria-current='page'], [aria-current='true']):hover,
+.mx-foot a:hover {
+  text-decoration: underline 1px;
+  text-underline-offset: 0.35em;
+}
+.mx-logo {
+  transition: opacity 0.15s;
+}
+.mx-head .mx-logo:hover {
+  opacity: 0.7;
+}
 .mx-links > :is([aria-current='page'], [aria-current='true']),
 .mx-picker :is([aria-current='page'], [aria-current='true']) {
   color: var(--mx-accent);
@@ -393,9 +408,13 @@
   text-decoration: underline 2px;
   text-underline-offset: 0.5em;
 }
-.mx-sub-name:hover,
-.mx-sub-links a:hover {
-  color: var(--mx-accent);
+.mx-sub-name:hover {
+  opacity: 0.7;
+}
+.mx-sub-links a:not([aria-current='page'], [aria-current='true']):hover {
+  color: var(--mx-ink);
+  text-decoration: underline 1px;
+  text-underline-offset: 0.5em;
 }
 .mx-sub a:focus-visible,
 .mx-button:focus-visible {
@@ -615,7 +634,6 @@
   text-underline-offset: 0.25em;
 }
 .mx-site main :is(p, li, td, dd, figcaption) :is(a:not([class]), a[class='']):hover {
-  color: var(--mx-accent);
   text-decoration-color: currentColor;
 }
 .mx-site main :is(p, li, dd) > code {
@@ -1078,7 +1096,7 @@
   min-height: 44px;
 }
 .mx-note a:hover {
-  color: var(--mx-accent);
+  color: var(--mx-ink);
 }
 .mx-note a:focus-visible {
   outline: 2px solid var(--mx-accent);

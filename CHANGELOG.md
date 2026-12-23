@@ -11,6 +11,12 @@ headings below and are all included in 0.8.0.
 
 ## Unreleased
 
+## 0.28.0 — 2026-12-23
+
+### Changed
+
+- `ecosystem.css`: hover no longer turns text into the accent color. Links in the header, the section bar, the footer and `.mx-note` go to the ink color, with a thin underline; links in text keep their color and get a solid underline; the wordmark dims. The accent stays for buttons, the current page and focus rings.
+
 ### Added
 
 - `ui.mctl.ai/llms.txt` for AI agents: how to link the CSS by version, the tokens, the packages, the docs. `build:storybook` writes it from the package.json files, the committed CDN sheets, the component sources and the brand kit, so it follows each version without a hand edit.

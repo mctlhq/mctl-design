@@ -328,7 +328,7 @@ Storybook for both themes and the complete scale.
 ## Public websites
 
 Use the **Patterns / Public Site** story as the markup reference. Import
-`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.27.0/ecosystem.css`.
+`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.28.0/ecosystem.css`.
 For same-origin deployments, vendor that file, both fonts (`syne-*`,
 `space-grotesk-*`) and their `*-OFL.txt` together from the same version. Syne is
 the wordmark, Space Grotesk the headings, Onest the rest; the host loads Onest.

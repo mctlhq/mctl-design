@@ -94,7 +94,7 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(item).toHaveCSS('color', rgb(palette.ink));
         await item.hover();
         await expect(item).toHaveCSS('background-color', rgb(palette.soft));
-        await expect(item).toHaveCSS('color', rgb(palette.accent));
+        await expect(item).toHaveCSS('color', rgb(palette.ink));
         await page.keyboard.press('Escape');
         await expectNoHorizontalScroll(page);
       }
