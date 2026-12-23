@@ -378,7 +378,6 @@
 .mx-glyph.academy {
   --mx-hue: var(--mx-green);
 }
-.mx-links > a:is([aria-current='page'], [aria-current='true']),
 .mx-picker a:is([aria-current='page'], [aria-current='true']) {
   text-decoration: underline;
   text-underline-offset: 0.28em;

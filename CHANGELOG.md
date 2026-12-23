@@ -9,8 +9,6 @@ packages are published to GitHub Packages when the version is tagged.
 goes from 0.5.0 straight to 0.8.0. Their changes are listed under their own
 headings below and are all included in 0.8.0.
 
-## Unreleased
-
 ## 0.28.0 — 2026-12-23
 
 ### Changed
