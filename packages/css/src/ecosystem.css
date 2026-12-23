@@ -265,6 +265,8 @@
   color: var(--mx-ink);
 }
 .mx-links > a:not([aria-current='page'], [aria-current='true']):hover,
+.mx-head .mx-account:is(a, button, summary):not(.mx-button):hover,
+.mx-head .mx-account :is(a, button, summary):not(.mx-button):hover,
 .mx-foot a:hover {
   text-decoration: underline 1px;
   text-underline-offset: 0.35em;
@@ -446,7 +448,8 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.mx-button:hover {
+/* :where keeps this below .mx-button--quiet:hover. */
+.mx-button:where(:not(:disabled, [aria-disabled='true'])):hover {
   background: color-mix(in srgb, var(--mx-mark) 86%, var(--mx-paper));
 }
 .mx-button--quiet {
@@ -468,7 +471,6 @@
 }
 /* A link has no disabled state of its own; it takes aria-disabled. */
 .mx-button:is(:disabled, [aria-disabled='true']) {
-  filter: none;
   cursor: not-allowed;
   opacity: 0.5;
 }
