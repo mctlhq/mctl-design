@@ -258,11 +258,32 @@
     border: 2px solid Highlight;
   }
 }
-.mx-head :is(a, button):hover,
-.mx-foot a:hover,
+/* No color on hover: a link goes to ink with a thin line, the wordmark dims.
+   The current page has a thicker line. */
+.mx-head :where(a, button):hover,
+.mx-foot a:hover {
+  color: var(--mx-ink);
+}
+.mx-links > :is(a, button):not([aria-current='page'], [aria-current='true']):hover,
+.mx-head .mx-account:is(a, button, summary):hover,
+.mx-head .mx-account :is(a, button, summary):hover,
+.mx-foot a:hover {
+  text-decoration: underline 1px;
+  text-underline-offset: 0.35em;
+}
+.mx-logo {
+  transition: opacity 0.15s;
+}
+.mx-head :is(.mx-logo, .mx-menu):hover {
+  opacity: 0.7;
+}
 .mx-links > :is([aria-current='page'], [aria-current='true']),
 .mx-picker :is([aria-current='page'], [aria-current='true']) {
-  color: var(--mx-accent);
+  color: var(--mx-ink);
+}
+.mx-links > :is([aria-current='page'], [aria-current='true']) {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.35em;
 }
 /* Only the visible trigger generates a box. Switching breakpoints
    while the directory is open transfers the named anchor with it. */
@@ -325,7 +346,6 @@
 .mx-glyph.academy {
   --mx-hue: var(--mx-green);
 }
-.mx-links > a:is([aria-current='page'], [aria-current='true']),
 .mx-picker a:is([aria-current='page'], [aria-current='true']) {
   text-decoration: underline;
   text-underline-offset: 0.28em;
@@ -393,9 +413,13 @@
   text-decoration: underline 2px;
   text-underline-offset: 0.5em;
 }
-.mx-sub-name:hover,
-.mx-sub-links a:hover {
-  color: var(--mx-accent);
+.mx-sub-name:hover {
+  opacity: 0.7;
+}
+.mx-sub-links a:not([aria-current='page'], [aria-current='true']):hover {
+  color: var(--mx-ink);
+  text-decoration: underline 1px;
+  text-underline-offset: 0.5em;
 }
 .mx-sub a:focus-visible,
 .mx-button:focus-visible {
@@ -424,8 +448,10 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.mx-button:hover {
-  filter: brightness(1.08);
+/* :where keeps this below --quiet and below .mx-head, which draws a button as
+   plain text: a fill there would hide the label. */
+.mx-button:where(:not(:disabled, [aria-disabled='true']):hover) {
+  background: color-mix(in srgb, var(--mx-mark) 86%, var(--mx-paper));
 }
 .mx-button--quiet {
   border-color: var(--mx-line);
@@ -434,7 +460,7 @@
 }
 .mx-button--quiet:hover {
   border-color: var(--mx-muted);
-  filter: none;
+  background: none;
 }
 .mx-sub .mx-button {
   min-height: 40px;
@@ -446,7 +472,6 @@
 }
 /* A link has no disabled state of its own; it takes aria-disabled. */
 .mx-button:is(:disabled, [aria-disabled='true']) {
-  filter: none;
   cursor: not-allowed;
   opacity: 0.5;
 }
@@ -615,7 +640,6 @@
   text-underline-offset: 0.25em;
 }
 .mx-site main :is(p, li, td, dd, figcaption) :is(a:not([class]), a[class='']):hover {
-  color: var(--mx-accent);
   text-decoration-color: currentColor;
 }
 .mx-site main :is(p, li, dd) > code {
@@ -971,7 +995,7 @@
   color: var(--mx-muted);
 }
 .mx-site .mx-callout--warn {
-  border-color: var(--mx-mark);
+  border-color: var(--mx-amber);
 }
 .mx-site .mx-callout > :last-child {
   margin-bottom: 0;
@@ -1078,7 +1102,7 @@
   min-height: 44px;
 }
 .mx-note a:hover {
-  color: var(--mx-accent);
+  color: var(--mx-ink);
 }
 .mx-note a:focus-visible {
   outline: 2px solid var(--mx-accent);

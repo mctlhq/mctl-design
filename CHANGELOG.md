@@ -9,7 +9,13 @@ packages are published to GitHub Packages when the version is tagged.
 goes from 0.5.0 straight to 0.8.0. Their changes are listed under their own
 headings below and are all included in 0.8.0.
 
-## Unreleased
+## 0.28.0 — 2026-12-23
+
+### Changed
+
+- `publicSitePalette`: `accent` and `mark` are now the ink color, so public sites have no orange buttons, current items, focus rings or link underlines. Buttons are light on dark and dark on light. The variable names stay. The dashboard and `data-accent` are not affected.
+- `ecosystem.css`: links in the header, the section bar, the footer and `.mx-note` go to ink with a thin underline on hover; the current page has a 2px underline; the wordmark dims.
+- `ecosystem.css`: `.mx-callout--warn` has an amber border.
 
 ### Added
 
