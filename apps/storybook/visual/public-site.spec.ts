@@ -848,3 +848,45 @@ test('the account row grows with large text instead of clipping glyphs', async (
   expect(ink.top).toBeGreaterThanOrEqual(0);
   expect(ink.bottom).toBeGreaterThanOrEqual(0);
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(
+    'hover keeps every label readable and the current page marked in ' + theme,
+    async ({ page }) => {
+      await page.setViewportSize({ width: 1200, height: 800 });
+      await page.setContent(`<!doctype html><html class="mx-site" data-theme="${theme}"><body>
+      <header class="mx-head"><div class="mx-bar"><nav class="mx-links">
+        <button class="mx-wide">Apps</button>
+        <a href="/" aria-current="page">Docs</a><a href="/">Blog</a>
+      </nav><div class="mx-tools"><a class="mx-account mx-button" href="/">Sign in</a></div>
+      </div></header>
+      <main><a class="mx-button" id="filled" href="/">Go</a>
+      <button class="mx-button" id="off" disabled>Off</button></main></body></html>`);
+      await useSheet(page);
+      const palette = publicSitePalette[theme];
+      const current = page.locator('.mx-links [aria-current]');
+      for (const hover of [false, true]) {
+        if (hover) await current.hover();
+        await expect(current).toHaveCSS('text-decoration-line', 'underline');
+        await expect(current).toHaveCSS('text-decoration-thickness', '2px');
+      }
+      for (const link of ['.mx-wide', '.mx-links > a:last-child', '.mx-account']) {
+        const item = page.locator(link);
+        await expect(item).toHaveCSS('text-decoration-line', 'none');
+        await item.hover();
+        await expect(item).toHaveCSS('text-decoration-line', 'underline');
+        await expect(item).toHaveCSS('text-decoration-thickness', '1px');
+        await expect(item).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(item).toHaveCSS('color', rgb(palette.ink));
+      }
+      const filled = page.locator('#filled');
+      await expect(filled).toHaveCSS('background-color', rgb(palette.mark));
+      await filled.hover();
+      await expect(filled).not.toHaveCSS('background-color', rgb(palette.mark));
+      await expect(filled).toHaveCSS('color', rgb(palette.paper));
+      const off = page.locator('#off');
+      await off.hover({ force: true });
+      await expect(off).toHaveCSS('background-color', rgb(palette.mark));
+    },
+  );
+}

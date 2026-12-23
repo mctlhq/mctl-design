@@ -264,9 +264,9 @@
 .mx-foot a:hover {
   color: var(--mx-ink);
 }
-.mx-links > a:not([aria-current='page'], [aria-current='true']):hover,
-.mx-head .mx-account:is(a, button, summary):not(.mx-button):hover,
-.mx-head .mx-account :is(a, button, summary):not(.mx-button):hover,
+.mx-links > :is(a, button):not([aria-current='page'], [aria-current='true']):hover,
+.mx-head .mx-account:is(a, button, summary):hover,
+.mx-head .mx-account :is(a, button, summary):hover,
 .mx-foot a:hover {
   text-decoration: underline 1px;
   text-underline-offset: 0.35em;
@@ -274,7 +274,7 @@
 .mx-logo {
   transition: opacity 0.15s;
 }
-.mx-head .mx-logo:hover {
+.mx-head :is(.mx-logo, .mx-menu):hover {
   opacity: 0.7;
 }
 .mx-links > :is([aria-current='page'], [aria-current='true']),
@@ -448,8 +448,9 @@
   white-space: nowrap;
   cursor: pointer;
 }
-/* :where keeps this below .mx-button--quiet:hover. */
-.mx-button:where(:not(:disabled, [aria-disabled='true'])):hover {
+/* :where keeps this below --quiet and below .mx-head, which draws a button as
+   plain text: a fill there would hide the label. */
+.mx-button:where(:not(:disabled, [aria-disabled='true']):hover) {
   background: color-mix(in srgb, var(--mx-mark) 86%, var(--mx-paper));
 }
 .mx-button--quiet {
