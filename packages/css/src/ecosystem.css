@@ -1348,10 +1348,12 @@
   }
 }
 /* Where the bar scrolls away, keep it on screen while the Apps menu or its
-   button is in use, so keyboard focus is never out of sight. Not below 16rem:
-   a bar that wraps at large text could be taller than the window, and its
-   last button would stay out of reach. */
-.mx-head:has(.mx-picker:popover-open, :is(.mx-wide, .mx-menu)[popovertarget]:focus-visible) {
+   button is in use, so keyboard focus is never out of sight. apps-menu.js marks
+   a bar taller than the window: pinned, its last button would stay out of reach. */
+.mx-head:not([data-mx-tall]):has(
+    .mx-picker:popover-open,
+    :is(.mx-wide, .mx-menu)[popovertarget]:focus-visible
+  ) {
   position: sticky;
-  top: min(0px, calc((100vh - 16rem) * 1000000));
+  top: 0;
 }

@@ -30,6 +30,15 @@
     });
   }
 
+  // ecosystem.css pins the bar while the menu is in use. A bar that large text
+  // wraps to more than a window must scroll instead, or its end stays out of
+  // reach. Only a measurement can tell.
+  function measure() {
+    document.querySelectorAll('.mx-head').forEach(function (head) {
+      head.toggleAttribute('data-mx-tall', head.offsetHeight > window.innerHeight);
+    });
+  }
+
   // Capture: a router may stop the event before it bubbles up here. A middle
   // click opens the link in a new tab and arrives as auxclick; a right click
   // does too, and only opens the browser's own menu.
@@ -40,15 +49,23 @@
   document.addEventListener('click', follow, true);
   document.addEventListener('auxclick', follow, true);
   window.addEventListener('popstate', close);
+  window.addEventListener('resize', measure);
+
+  var narrow = window.matchMedia && window.matchMedia(NARROW);
+  var wasNarrow = narrow && narrow.matches;
+  function crossing() {
+    return narrow && narrow.matches !== wasNarrow;
+  }
 
   // Crossing the breakpoint hides the control in use, menu open or not. The
   // browser may drop focus from it before the query reports the change, so
-  // remember it. Losing focus while still on screen is a real move away. The
+  // remember it. Losing focus at any other time is a real move away. The
   // button can also take focus before this script runs. A control that a
   // render has removed no longer counts.
   var inUse = matches(document.activeElement, NAV) ? document.activeElement : null;
   document.addEventListener('focusin', function (event) {
     inUse = matches(event.target, NAV) ? event.target : null;
+    if (inUse) measure();
     // Native light dismissal covers Escape and pointer clicks, but not Tab.
     if (!matches(event.target, APPS)) close();
   });
@@ -70,14 +87,15 @@
     true,
   );
   document.addEventListener('focusout', function (event) {
-    if (event.target instanceof Element && event.target.getClientRects().length) inUse = null;
+    var visible = event.target instanceof Element && event.target.getClientRects().length;
+    if (visible || !crossing()) inUse = null;
     if (tabbing && !event.relatedTarget && matches(event.target, APPS)) close();
     tabbing = false;
   });
 
-  var narrow = window.matchMedia && window.matchMedia(NARROW);
   if (!narrow || !narrow.addEventListener) return;
   narrow.addEventListener('change', function () {
+    wasNarrow = narrow.matches;
     var hadFocus = inUse && inUse.isConnected;
     close();
     if (!hadFocus) return;
@@ -86,8 +104,11 @@
     });
     if (!button) return;
     button.focus({ preventScroll: true });
-    // The bar is pinned while the button has keyboard focus, except in a window
-    // too short for that. Only then does the page have to move.
-    if (button.matches(':focus-visible')) button.scrollIntoView({ block: 'nearest' });
+    measure();
+    // A pinned bar already shows the button; otherwise the page has to move.
+    var box = button.getBoundingClientRect();
+    if (button.matches(':focus-visible') && (box.top < 0 || box.bottom > window.innerHeight)) {
+      button.scrollIntoView({ block: 'nearest' });
+    }
   });
 })();

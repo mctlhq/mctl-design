@@ -881,16 +881,36 @@ test.describe('apps-menu.js on a plain page', () => {
     await expect(page.locator('body')).toBeFocused();
   });
 
-  test('a window too short for a pinned bar scrolls to the focused button', async ({ page }) => {
-    const { button } = await open(page, 200);
-    const head = page.locator('.mx-head');
+  test('a button hidden in place does not pull focus back later', async ({ page }) => {
+    const { button } = await open(page);
+    await button.focus();
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('.mx-wide')!.style.display = 'none';
+    });
+    await settle(page);
+    await expect(page.locator('body')).toBeFocused();
+    await page.setViewportSize({ width: 640, height: 800 });
+    await settle(page);
+    await expect(page.locator('body')).toBeFocused();
+  });
+
+  test('a bar taller than the window scrolls to its buttons', async ({ page }) => {
+    const { button } = await open(page, 300);
+    await page.evaluate(() => {
+      document
+        .querySelector('.mx-menu')!
+        .insertAdjacentHTML('beforebegin', '<div style="flex:0 0 100%;height:320px"></div>');
+      document.querySelector<HTMLElement>('.mx-bar')!.style.flexWrap = 'wrap';
+    });
     await button.focus();
     await page.evaluate(() => scrollTo(0, 900));
-    await expect(head).not.toBeInViewport();
-    await page.setViewportSize({ width: 640, height: 200 });
+    await page.setViewportSize({ width: 640, height: 300 });
     await settle(page);
-    await expect(page.locator('.mx-menu')).toBeFocused();
-    await expect(page.locator('.mx-menu')).toBeInViewport({ ratio: 1 });
+    const menuButton = page.locator('.mx-menu');
+    await expect(menuButton).toBeFocused();
+    expect((await page.locator('.mx-head').boundingBox())!.height).toBeGreaterThan(300);
+    // Scrolling stops at whole pixels.
+    await expect(menuButton).toBeInViewport({ ratio: 0.95 });
   });
 
   test('another popover button in the bar is not the Apps menu', async ({ page }) => {
@@ -913,15 +933,19 @@ test.describe('apps-menu.js on a plain page', () => {
     await expect(menu).toBeHidden();
   });
 
-  test('a change of width does not scroll a page read in a short window', async ({ page }) => {
-    const { button } = await open(page, 300);
-    await page.evaluate(() => scrollTo(0, 900));
-    await button.evaluate((el: HTMLElement) => el.focus({ preventScroll: true }));
-    await page.setViewportSize({ width: 640, height: 300 });
-    await settle(page);
-    await expect(page.locator('.mx-menu')).toBeFocused();
-    expect(await page.evaluate(() => scrollY)).toBe(900);
-  });
+  for (const height of [300, 800]) {
+    test(`a change of width does not scroll a page in a ${height}px window`, async ({ page }) => {
+      const { button } = await open(page, height);
+      await page.evaluate(() => scrollTo(0, 900));
+      await button.evaluate((el: HTMLElement) => el.focus({ preventScroll: true }));
+      await page.setViewportSize({ width: 640, height });
+      await settle(page);
+      await expect(page.locator('.mx-menu')).toBeFocused();
+      // The narrow bar is about 10px lower, and the browser may make up for that.
+      const moved = (await page.evaluate(() => scrollY)) - 900;
+      expect(Math.abs(moved)).toBeLessThanOrEqual(12);
+    });
+  }
 
   test('a short window keeps the bar on screen while its menu is in use', async ({ page }) => {
     const { menu, button } = await open(page, 300);
