@@ -23,9 +23,15 @@
     return target instanceof Element && target.matches(selector);
   }
 
+  function openMenus() {
+    return Array.from(document.querySelectorAll('.mx-head .mx-picker')).filter(function (menu) {
+      return menu.hidePopover && menu.matches(':popover-open');
+    });
+  }
+
   function close() {
-    document.querySelectorAll('.mx-head .mx-picker').forEach(function (menu) {
-      if (menu.hidePopover && menu.matches(':popover-open')) menu.hidePopover();
+    openMenus().forEach(function (menu) {
+      menu.hidePopover();
     });
   }
 
@@ -43,7 +49,7 @@
       bar = head;
       if (sizes) {
         sizes.disconnect();
-        sizes.observe(head);
+        sizes.observe(head, { box: 'border-box' });
       }
     }
     fit();
@@ -78,9 +84,11 @@
   // Crossing the breakpoint hides the control in use, menu open or not. The
   // browser may drop focus from it before the query reports the change, so
   // remember it. Losing focus at any other time is a real move away. The
-  // button can also take focus before this script runs. A control that a
-  // render has removed no longer counts.
+  // button can also take focus, or open the menu, before this script runs.
   var inUse = matches(document.activeElement, NAV) ? document.activeElement : null;
+  openMenus()
+    .concat(inUse || [])
+    .forEach(watch);
   document.addEventListener('focusin', function (event) {
     inUse = matches(event.target, NAV) ? event.target : null;
     if (inUse) watch(inUse);
@@ -114,9 +122,11 @@
   if (!narrow || !narrow.addEventListener) return;
   narrow.addEventListener('change', function () {
     wasNarrow = narrow.matches;
-    var hadFocus = inUse && inUse.isConnected;
+    var from = inUse;
     close();
-    if (!hadFocus) return;
+    // A control that is still visible keeps its focus, and one that a render
+    // has removed no longer counts.
+    if (!from || !from.isConnected || from.getClientRects().length) return;
     var button = Array.from(document.querySelectorAll(BUTTON)).find(function (item) {
       return item.getClientRects().length;
     });

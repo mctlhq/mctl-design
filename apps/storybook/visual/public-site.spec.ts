@@ -757,7 +757,7 @@ test.describe('apps-menu.js on a plain page', () => {
         ),
     );
   // The first link stays on this page, like the current site's own entry.
-  async function open(page: Page, height = 800) {
+  async function open(page: Page, height = 800, withScript = true) {
     await page.setViewportSize({ width: 1200, height });
     await page.setContent(`<!doctype html><html class="mx-site"><body style="margin:0">
       <header class="mx-head"><div class="mx-bar"><nav class="mx-links">
@@ -767,9 +767,10 @@ test.describe('apps-menu.js on a plain page', () => {
         <button popovertarget="apps" class="mx-menu">Menu</button></div></header>
       <main><button id="own">Own</button><div style="height:3000px"></div></main></body></html>`);
     await useSheet(page);
-    await page.addScriptTag({ content: menuScript });
     // A second copy must not add a second set of handlers.
-    await page.addScriptTag({ content: menuScript });
+    for (const content of withScript ? [menuScript, menuScript] : []) {
+      await page.addScriptTag({ content });
+    }
     return { menu: page.locator('.mx-picker'), button: page.locator('[popovertarget]:visible') };
   }
 
@@ -948,6 +949,39 @@ test.describe('apps-menu.js on a plain page', () => {
     await expect(head).not.toHaveAttribute('data-mx-fits');
     await page.evaluate(() => scrollTo(0, 340));
     await expect(button).toBeInViewport();
+  });
+
+  test('padding added to the bar counts towards its size', async ({ page }) => {
+    const { button } = await open(page, 300);
+    const head = page.locator('.mx-head');
+    await button.click();
+    await expect(head).toHaveAttribute('data-mx-fits');
+    await head.evaluate((el: HTMLElement) => (el.style.paddingTop = '320px'));
+    await expect(head).not.toHaveAttribute('data-mx-fits');
+  });
+
+  for (const use of ['focus', 'open menu']) {
+    test(`a bar in use before the script runs is pinned (${use})`, async ({ page }) => {
+      const { button } = await open(page, 300, false);
+      if (use === 'focus') await button.focus();
+      else await button.click();
+      await page.addScriptTag({ content: menuScript });
+      await page.evaluate(() => scrollTo(0, 900));
+      await expect(page.locator('.mx-head')).toBeInViewport({ ratio: 1 });
+    });
+  }
+
+  test('a bar control that stays visible keeps its focus', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() =>
+      document
+        .querySelector('.mx-links')!
+        .insertAdjacentHTML('beforeend', '<button id="stays">Stays</button>'),
+    );
+    await page.locator('#stays').focus();
+    await page.setViewportSize({ width: 640, height: 800 });
+    await settle(page);
+    await expect(page.locator('#stays')).toBeFocused();
   });
 
   for (const height of [300, 800]) {

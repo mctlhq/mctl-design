@@ -369,8 +369,9 @@ to fit, so use the wrapper for any table wider than a phone),
 The footer is one `.mx-foot`: a `nav` of the service's own links, always in the
 order GitHub, Support, Privacy, Terms, Security, then anything extra (a page the
 service lacks is skipped), and a one-sentence disclaimer in `.mx-legal`. No copyright line and no second footer row.
-The bar sticks only in viewports taller than 24rem, and in shorter ones while its
-menu or menu button is in use. Fragment targets are
+The bar sticks only in viewports taller than 24rem and, with `apps-menu.js`, in
+shorter ones while its menu or menu button is in use and the bar fits the window.
+Fragment targets are
 offset by `scroll-padding-top` on the root element; if the bar wraps to more
 lines than the default allows for, set `--mx-scroll-pad` on the root.
 Vendor `apps-menu.js` next to the sheet, from the same version, and load it once
