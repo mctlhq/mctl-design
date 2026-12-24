@@ -844,6 +844,39 @@ test.describe('apps-menu.js on a plain page', () => {
     await expect(page.locator('#own')).toBeFocused();
   });
 
+  test('focus on the panel itself keeps the menu open', async ({ page }) => {
+    const { menu, button } = await open(page);
+    await menu.evaluate((el) => el.setAttribute('tabindex', '0'));
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(menu).toBeFocused();
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(menu.locator('a').first()).toBeFocused();
+    await expect(menu).toBeVisible();
+  });
+
+  test('another popover button in the bar is not the Apps menu', async ({ page }) => {
+    const { menu, button } = await open(page);
+    await page.evaluate(() => {
+      document
+        .querySelector('.mx-menu')!
+        .insertAdjacentHTML(
+          'beforebegin',
+          '<button id="account" popovertarget="mine">Account</button><div popover id="mine">Mine</div>',
+        );
+    });
+    await button.first().focus();
+    await page.setViewportSize({ width: 640, height: 800 });
+    await settle(page);
+    await expect(page.locator('.mx-menu')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(menu).toBeVisible();
+    await page.locator('#account').focus();
+    await expect(menu).toBeHidden();
+  });
+
   test('a change of width does not scroll a page read in a short window', async ({ page }) => {
     const { button } = await open(page, 300);
     await page.evaluate(() => scrollTo(0, 900));

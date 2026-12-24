@@ -14,8 +14,10 @@
 
   // The width at which ecosystem.css swaps the two buttons.
   var NARROW = '(max-width: 960px)';
-  var BUTTON = '.mx-head [popovertarget]';
-  var APPS = BUTTON + ', .mx-head .mx-picker *';
+  // By class: an account control in the bar may open a popover of its own.
+  var BUTTON = '.mx-head :is(.mx-wide, .mx-menu)[popovertarget]';
+  // The panel itself can take focus too, to be scrolled from the keyboard.
+  var APPS = BUTTON + ', .mx-head .mx-picker, .mx-head .mx-picker *';
   var NAV = APPS + ', .mx-head .mx-links > *';
 
   function matches(target, selector) {
