@@ -9,6 +9,23 @@ packages are published to GitHub Packages when the version is tagged.
 goes from 0.5.0 straight to 0.8.0. Their changes are listed under their own
 headings below and are all included in 0.8.0.
 
+## 0.29.0 — 2026-12-24
+
+One Apps menu script for every public site, and no orange in their icons.
+
+### Added
+
+- `apps-menu.js` (`@mctlhq/css/apps-menu.js`, `ui.mctl.ai/0.29.0/apps-menu.js`): the behaviour of the Apps menu, until now a separate copy on each site. It closes the menu after a link is followed, on Back and when Tab leaves it, and keeps keyboard focus when the 960px breakpoint swaps the two buttons.
+- `scripts/build-brand-images.mjs` draws the PNG and ICO icons and the social cards of the public sites from the shared marks.
+
+### Changed
+
+- `/brand/favicon.svg`, its academy, alice, docs, telegram and web variants, `/brand/favicon.ico` and `/brand/apple-touch-icon.png` are ink instead of terracotta. The portal and SeerrSense marks and the sidebar wordmarks are not affected.
+
+### Fixed
+
+- `ecosystem.css`: in a short window, where the bar scrolls away, it stays on screen while the Apps menu or its button is in use.
+
 ## 0.28.0 — 2026-12-23
 
 ### Changed

@@ -114,6 +114,16 @@ const cases = [
       h.get('access-control-allow-origin') === '*' &&
       /\bimmutable\b/.test(h.get('cache-control') ?? ''),
   ],
+  // The menu script is vendored like the sheet, so it gets the same rule.
+  [
+    `/${version}/apps-menu.js`,
+    200,
+    'application/javascript',
+    (b, h) =>
+      b.includes('mxAppsMenu') &&
+      h.get('access-control-allow-origin') === '*' &&
+      /\bimmutable\b/.test(h.get('cache-control') ?? ''),
+  ],
   ['/favicon.svg', 200, 'image/svg+xml', () => true],
   ['/brand/mark.svg', 200, 'image/svg+xml', () => true],
   ['/index.json', 200, 'application/json', () => true],

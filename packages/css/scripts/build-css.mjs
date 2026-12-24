@@ -70,14 +70,22 @@ for (const name of ['global.css', 'prose.css', 'site.css', 'ecosystem.css', 'tel
   writeFileSync(join(dist, name), `/* @mctlhq/css ${version} — ${name}. */\n${body}`);
 }
 
-const publicKit = [
-  'ecosystem.css',
+// Copied as they are; the other two get a version header.
+const publicAssets = [
   'syne-latin-wght-normal.woff2',
   'syne-OFL.txt',
   'space-grotesk-latin-wght-normal.woff2',
   'space-grotesk-OFL.txt',
 ];
-for (const name of publicKit.slice(1)) copyFileSync(join(src, name), join(dist, name));
+const publicKit = ['ecosystem.css', 'apps-menu.js', ...publicAssets];
+for (const name of publicAssets) copyFileSync(join(src, name), join(dist, name));
+// Sites vendor this one next to ecosystem.css, so it says which version it is.
+writeFileSync(
+  join(dist, 'apps-menu.js'),
+  `/* @mctlhq/css ${version} — apps-menu.js. */\n${readFileSync(join(src, 'apps-menu.js'), 'utf8')}`,
+);
+// Imported for its side effect only.
+writeFileSync(join(dist, 'apps-menu.d.ts'), 'export {};\n');
 writeFileSync(join(dist, 'tailwind.css'), tailwindV4Css(tokens, version));
 
 console.log(

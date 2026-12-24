@@ -72,8 +72,8 @@ export const Overview: Story = {
             <code>MLogo</code> instead.
           </li>
           <li>
-            <code>/brand/favicon.svg</code> &mdash; baked terracotta hex
-            (dark <code>#e25a3c</code>, light <code>#b83d28</code>).
+            <code>/brand/favicon.svg</code> &mdash; baked ink hex
+            (dark <code>#f6f5f2</code>, light <code>#191a1c</code>).
             Favicons cannot use CSS <code>currentColor</code>.
           </li>
           <li>

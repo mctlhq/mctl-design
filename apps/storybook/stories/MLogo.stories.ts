@@ -45,6 +45,7 @@ const favicons = [
   { file: 'favicon-docs.svg', label: 'docs (D)' },
   { file: 'favicon-web.svg', label: 'web (W)' },
   { file: 'favicon-academy.svg', label: 'academy (A)' },
+  { file: 'favicon-alice.svg', label: 'alice' },
   { file: 'favicon-telegram.svg', label: 'telegram (M)' },
   { file: 'favicon-portal.svg', label: 'portal (P)' },
 ];
@@ -63,10 +64,11 @@ export const CdnKit: Story = {
           in-app. Do not vendor copies.
         </p>
         <p style="font-size: 13px; color: var(--fg-muted, var(--fg2));">
-          Letter badges are a filled terracotta hex with a cut-out glyph so
+          Letter badges are a filled ink hex with a cut-out glyph so
           they stay readable at 16px. The default mark is a hollow hex plus
-          centre dot. Both bake <code>#e25a3c</code> (dark) /
-          <code>#b83d28</code> (light) via <code>prefers-color-scheme</code>.
+          centre dot. Both bake <code>#f6f5f2</code> (dark) /
+          <code>#191a1c</code> (light) via <code>prefers-color-scheme</code>;
+          the portal badge keeps the dashboard terracotta.
         </p>
         <div style="display:flex; flex-wrap:wrap; gap:28px; margin: 24px 0 8px;">
           <div v-for="item in favicons" :key="item.file" style="text-align:center; min-width:88px;">

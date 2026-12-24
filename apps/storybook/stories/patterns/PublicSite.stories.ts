@@ -2,59 +2,9 @@
 // product title. They are not a second header. The bar may add only a language
 // switch and one account control, and that name stays on one line.
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { ref, nextTick, onMounted, onUnmounted } from 'vue';
+import { ref, nextTick, onUnmounted } from 'vue';
 import '@mctlhq/css/ecosystem.css';
-
-function directoryMenu() {
-  return document.querySelector<HTMLElement>('.mx-head .mx-picker');
-}
-
-function focusDirectoryTrigger() {
-  const menu = directoryMenu();
-  if (!menu) return;
-  const buttons = document.querySelectorAll<HTMLButtonElement>(
-    `[popovertarget="${CSS.escape(menu.id)}"]`,
-  );
-  Array.from(buttons)
-    .find((button) => button.getClientRects().length)
-    ?.focus();
-}
-
-// The disappearing element may still have focus at the media event, or
-// the browser can blur it first. Handle either order, including the links
-// nested in the mobile directory. Ordinary dismissal must not steal focus.
-function restoreHiddenControl(event: FocusEvent) {
-  if (
-    !event.relatedTarget &&
-    event.target instanceof HTMLElement &&
-    !event.target.getClientRects().length
-  ) {
-    restoreDirectoryFocus(event.target);
-  }
-}
-
-function restoreDirectoryFocus(target: Element | null) {
-  const menu = directoryMenu();
-  const open = menu?.hidePopover && menu.matches(':popover-open');
-  const inside = open && menu.contains(target);
-  const trigger = target?.matches('.mx-head [popovertarget]');
-  const hiddenLink = target?.matches('.mx-links > a') && !target.getClientRects().length;
-  if (inside || trigger || hiddenLink) focusDirectoryTrigger();
-}
-
-function closeOnLayoutChange() {
-  const menu = directoryMenu();
-  restoreDirectoryFocus(document.activeElement);
-  if (menu?.hidePopover && menu.matches(':popover-open')) menu.hidePopover();
-}
-
-function dismissDirectory(event: FocusEvent) {
-  const menu = directoryMenu();
-  const target = event.target;
-  if (!menu?.hidePopover || !(target instanceof Element) || menu.contains(target)) return;
-  if (target.getAttribute('popovertarget') === menu.id) return;
-  if (menu.matches(':popover-open')) menu.hidePopover();
-}
+import '@mctlhq/css/apps-menu.js';
 
 export default {
   title: 'Patterns/Public Site',
@@ -129,18 +79,7 @@ export const Ecosystem: StoryObj = {
         theme.value = root.dataset.theme ?? 'light';
       });
       observer.observe(root, { attributeFilter: ['data-theme'] });
-      const layout = window.matchMedia('(max-width: 960px)');
-      onMounted(() => {
-        document.addEventListener('focusin', dismissDirectory);
-        document.addEventListener('focusout', restoreHiddenControl);
-        layout.addEventListener('change', closeOnLayoutChange);
-      });
-      onUnmounted(() => {
-        layout.removeEventListener('change', closeOnLayoutChange);
-        document.removeEventListener('focusin', dismissDirectory);
-        document.removeEventListener('focusout', restoreHiddenControl);
-        observer.disconnect();
-      });
+      onUnmounted(() => observer.disconnect());
       return { theme };
     },
     template: `
@@ -250,18 +189,7 @@ export const WithAccountAndLanguage: StoryObj = {
         theme.value = root.dataset.theme ?? 'light';
       });
       observer.observe(root, { attributeFilter: ['data-theme'] });
-      const layout = window.matchMedia('(max-width: 960px)');
-      onMounted(() => {
-        document.addEventListener('focusin', dismissDirectory);
-        document.addEventListener('focusout', restoreHiddenControl);
-        layout.addEventListener('change', closeOnLayoutChange);
-      });
-      onUnmounted(() => {
-        layout.removeEventListener('change', closeOnLayoutChange);
-        document.removeEventListener('focusin', dismissDirectory);
-        document.removeEventListener('focusout', restoreHiddenControl);
-        observer.disconnect();
-      });
+      onUnmounted(() => observer.disconnect());
       return { theme, language };
     },
     template: `

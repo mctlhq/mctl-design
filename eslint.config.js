@@ -33,6 +33,11 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
+    // Plain scripts the CSS package publishes for browsers.
+    files: ['packages/css/src/**/*.js'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
     rules: {
       'vue/multi-word-component-names': 'off',
       // Formatting is owned by Prettier — disable the overlapping vue rules.
