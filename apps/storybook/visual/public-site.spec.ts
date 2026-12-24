@@ -798,6 +798,27 @@ test.describe('apps-menu.js on a plain page', () => {
     await expect(menu).toBeHidden();
   });
 
+  // Playwright has no browser controls to tab into, so the key and the loss of
+  // focus are played by hand: focus goes nowhere in the document.
+  test('Tab out of the page closes the menu, a switch of window does not', async ({ page }) => {
+    const { menu, button } = await open(page);
+    const leave = (key: string | null) =>
+      page.evaluate((pressed) => {
+        const from = document.activeElement as HTMLElement;
+        if (pressed) {
+          from.dispatchEvent(new KeyboardEvent('keydown', { key: pressed, bubbles: true }));
+        }
+        from.blur();
+      }, key);
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await leave(null);
+    await expect(menu).toBeVisible();
+    await button.focus();
+    await leave('Tab');
+    await expect(menu).toBeHidden();
+  });
+
   test('focus follows the visible button, and only from the bar', async ({ page }) => {
     const { menu, button } = await open(page);
     for (const start of ['button', 'menu link', 'bar link']) {

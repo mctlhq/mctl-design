@@ -48,8 +48,27 @@
     // Native light dismissal covers Escape and pointer clicks, but not Tab.
     if (!matches(event.target, APPS)) close();
   });
+  // Tab can also leave the page for the browser's own controls. No focusin
+  // follows then, unlike a switch to another window, which keeps the menu open.
+  var tabbing = false;
+  document.addEventListener(
+    'keydown',
+    function (event) {
+      tabbing = event.key === 'Tab' && !event.ctrlKey && !event.metaKey;
+    },
+    true,
+  );
+  document.addEventListener(
+    'keyup',
+    function () {
+      tabbing = false;
+    },
+    true,
+  );
   document.addEventListener('focusout', function (event) {
     if (event.target instanceof Element && event.target.getClientRects().length) navFocused = false;
+    if (tabbing && !event.relatedTarget && matches(event.target, APPS)) close();
+    tabbing = false;
   });
 
   var narrow = window.matchMedia && window.matchMedia(NARROW);
