@@ -933,6 +933,23 @@ test.describe('apps-menu.js on a plain page', () => {
     await expect(menu).toBeHidden();
   });
 
+  test('a bar that outgrows the window while in use is let go', async ({ page }) => {
+    const { menu, button } = await open(page, 300);
+    const head = page.locator('.mx-head');
+    await button.click();
+    await expect(menu).toBeVisible();
+    await expect(head).toHaveAttribute('data-mx-fits');
+    await page.evaluate(() => {
+      document
+        .querySelector('.mx-bar')!
+        .insertAdjacentHTML('afterbegin', '<div style="flex:0 0 100%;height:320px"></div>');
+      document.querySelector<HTMLElement>('.mx-bar')!.style.flexWrap = 'wrap';
+    });
+    await expect(head).not.toHaveAttribute('data-mx-fits');
+    await page.evaluate(() => scrollTo(0, 340));
+    await expect(button).toBeInViewport();
+  });
+
   for (const height of [300, 800]) {
     test(`a change of width does not scroll a page in a ${height}px window`, async ({ page }) => {
       const { button } = await open(page, height);

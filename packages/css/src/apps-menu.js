@@ -29,14 +29,33 @@
     });
   }
 
-  // ecosystem.css pins the bar while the menu is in use. A bar that large text
-  // wraps to more than a window must scroll instead, or its end stays out of
-  // reach. Only a measurement can tell.
-  function measure() {
-    document.querySelectorAll('.mx-head').forEach(function (head) {
-      head.toggleAttribute('data-mx-tall', head.offsetHeight > window.innerHeight);
-    });
+  // ecosystem.css pins the bar while the menu is in use, once this says that it
+  // fits. A bar taller than the window must scroll, or its end stays out of
+  // reach. The bar can grow at any time, so its size is watched from first use.
+  var bar = null;
+  var sizes = window.ResizeObserver && new ResizeObserver(fit);
+  function fit() {
+    if (bar) bar.toggleAttribute('data-mx-fits', bar.offsetHeight <= window.innerHeight);
   }
+  function watch(target) {
+    var head = target.closest('.mx-head');
+    if (head !== bar) {
+      bar = head;
+      if (sizes) {
+        sizes.disconnect();
+        sizes.observe(head);
+      }
+    }
+    fit();
+  }
+  // Safari does not focus a button on click, so focus alone is not enough.
+  document.addEventListener(
+    'toggle',
+    function (event) {
+      if (matches(event.target, '.mx-head .mx-picker')) watch(event.target);
+    },
+    true,
+  );
 
   // Capture: a router may stop the event before it bubbles up here. A middle
   // click opens the link in a new tab and arrives as auxclick; a right click
@@ -48,7 +67,7 @@
   document.addEventListener('click', follow, true);
   document.addEventListener('auxclick', follow, true);
   window.addEventListener('popstate', close);
-  window.addEventListener('resize', measure);
+  window.addEventListener('resize', fit);
 
   var narrow = window.matchMedia && window.matchMedia(NARROW);
   var wasNarrow = narrow && narrow.matches;
@@ -64,7 +83,7 @@
   var inUse = matches(document.activeElement, NAV) ? document.activeElement : null;
   document.addEventListener('focusin', function (event) {
     inUse = matches(event.target, NAV) ? event.target : null;
-    if (inUse) measure();
+    if (inUse) watch(inUse);
     // Native light dismissal covers Escape and pointer clicks, but not Tab.
     if (!matches(event.target, APPS)) close();
   });
@@ -103,7 +122,7 @@
     });
     if (!button) return;
     button.focus({ preventScroll: true });
-    measure();
+    watch(button);
     // A pinned bar already shows the button; otherwise the page has to move.
     var box = button.getBoundingClientRect();
     if (button.matches(':focus-visible') && (box.top < 0 || box.bottom > window.innerHeight)) {
