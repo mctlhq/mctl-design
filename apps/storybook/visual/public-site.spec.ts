@@ -857,6 +857,42 @@ test.describe('apps-menu.js on a plain page', () => {
     await expect(menu).toBeVisible();
   });
 
+  test('a middle click closes the menu, a right click does not', async ({ page }) => {
+    const { menu, button } = await open(page);
+    await button.click();
+    const link = menu.locator('a').first();
+    await link.click({ button: 'right' });
+    await expect(menu).toBeVisible();
+    await link.dispatchEvent('auxclick', { button: 1 });
+    await expect(menu).toBeHidden();
+  });
+
+  test('a button that a render removed does not pull focus back', async ({ page }) => {
+    const { button } = await open(page);
+    await button.focus();
+    await page.evaluate(() => {
+      // Some browsers send no focusout for a removed element.
+      addEventListener('focusout', (event) => event.stopImmediatePropagation(), true);
+      const head = document.querySelector('.mx-head')!;
+      head.replaceWith(head.cloneNode(true));
+    });
+    await page.setViewportSize({ width: 640, height: 800 });
+    await settle(page);
+    await expect(page.locator('body')).toBeFocused();
+  });
+
+  test('a window too short for a pinned bar scrolls to the focused button', async ({ page }) => {
+    const { button } = await open(page, 200);
+    const head = page.locator('.mx-head');
+    await button.focus();
+    await page.evaluate(() => scrollTo(0, 900));
+    await expect(head).not.toBeInViewport();
+    await page.setViewportSize({ width: 640, height: 200 });
+    await settle(page);
+    await expect(page.locator('.mx-menu')).toBeFocused();
+    await expect(page.locator('.mx-menu')).toBeInViewport({ ratio: 1 });
+  });
+
   test('another popover button in the bar is not the Apps menu', async ({ page }) => {
     const { menu, button } = await open(page);
     await page.evaluate(() => {
