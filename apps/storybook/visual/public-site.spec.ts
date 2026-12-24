@@ -11,6 +11,11 @@ const sheet = readFileSync(
   'utf8',
 ).replace('./syne-latin-wght-normal.woff2', 'data:font/woff2;base64,' + syne.toString('base64'));
 
+const menuScript = readFileSync(
+  new URL('../../../packages/css/dist/apps-menu.js', import.meta.url),
+  'utf8',
+);
+
 async function useSheet(page: Page, content = sheet) {
   await page.addStyleTag({ content });
   expect(
@@ -741,6 +746,106 @@ test('the story closes an open directory and restores keyboard focus on a layout
   await resize(1200);
   await expect(menu).toBeHidden();
   await expect(button).toBeFocused();
+});
+
+test.describe('apps-menu.js on a plain page', () => {
+  const settle = (page: Page) =>
+    page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  // The first link stays on this page, like the current site's own entry.
+  async function open(page: Page, height = 800) {
+    await page.setViewportSize({ width: 1200, height });
+    await page.setContent(`<!doctype html><html class="mx-site"><body style="margin:0">
+      <header class="mx-head"><div class="mx-bar"><nav class="mx-links">
+        <button popovertarget="apps" class="mx-wide">Apps</button>
+        <div popover id="apps" class="mx-picker"><a href="#here">Here</a><a href="#more">More</a></div>
+        <a href="#docs">Docs</a></nav>
+        <button popovertarget="apps" class="mx-menu">Menu</button></div></header>
+      <main><button id="own">Own</button><div style="height:3000px"></div></main></body></html>`);
+    await useSheet(page);
+    await page.addScriptTag({ content: menuScript });
+    // A second copy must not add a second set of handlers.
+    await page.addScriptTag({ content: menuScript });
+    return { menu: page.locator('.mx-picker'), button: page.locator('[popovertarget]:visible') };
+  }
+
+  test('a link that keeps the page closes the menu, even if a router stops the click', async ({
+    page,
+  }) => {
+    const { menu, button } = await open(page);
+    await page.evaluate(() =>
+      document.querySelector('.mx-picker')!.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      }),
+    );
+    await button.click();
+    await expect(menu).toBeVisible();
+    await menu.locator('a').first().click();
+    await expect(menu).toBeHidden();
+  });
+
+  test('Back closes the menu', async ({ page }) => {
+    const { menu, button } = await open(page);
+    await page.evaluate(() => history.pushState({}, '', '#two'));
+    await button.click();
+    await expect(menu).toBeVisible();
+    await page.evaluate(() => history.back());
+    await expect(menu).toBeHidden();
+  });
+
+  test('focus follows the visible button, and only from the bar', async ({ page }) => {
+    const { menu, button } = await open(page);
+    for (const start of ['button', 'menu link', 'bar link']) {
+      await page.setViewportSize({ width: 1200, height: 800 });
+      await settle(page);
+      if (start === 'bar link') await page.locator('.mx-links > a').focus();
+      else {
+        await button.focus();
+        if (start === 'menu link') {
+          await page.keyboard.press('Enter');
+          await page.keyboard.press('Tab');
+          await expect(menu.locator('a').first()).toBeFocused();
+        }
+      }
+      await page.setViewportSize({ width: 640, height: 800 });
+      await settle(page);
+      await expect(menu).toBeHidden();
+      await expect(page.locator('.mx-menu')).toBeFocused();
+    }
+    await page.locator('#own').focus();
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await settle(page);
+    await expect(page.locator('#own')).toBeFocused();
+  });
+
+  test('a change of width does not scroll a page read in a short window', async ({ page }) => {
+    const { button } = await open(page, 300);
+    await page.evaluate(() => scrollTo(0, 900));
+    await button.evaluate((el: HTMLElement) => el.focus({ preventScroll: true }));
+    await page.setViewportSize({ width: 640, height: 300 });
+    await settle(page);
+    await expect(page.locator('.mx-menu')).toBeFocused();
+    expect(await page.evaluate(() => scrollY)).toBe(900);
+  });
+
+  test('a short window keeps the bar on screen while its menu is in use', async ({ page }) => {
+    const { menu, button } = await open(page, 300);
+    const head = page.locator('.mx-head');
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(menu).toBeVisible();
+    await page.evaluate(() => scrollTo(0, 900));
+    await expect(head).toBeInViewport({ ratio: 1 });
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await page.locator('#own').evaluate((el) => el.focus({ preventScroll: true }));
+    await expect(head).not.toBeInViewport();
+  });
 });
 
 const bar = `<header class="mx-head"><div class="mx-bar">

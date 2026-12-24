@@ -162,19 +162,25 @@ one change here updates every product after the SHA deploy.
 | URL                                             | Use                                           |
 | ----------------------------------------------- | --------------------------------------------- |
 | `https://ui.mctl.ai/brand/hex.svg`              | Hex mark, `currentColor`. Inline or CSS mask. |
-| `https://ui.mctl.ai/brand/favicon.svg`          | Baked terracotta hex (default).               |
+| `https://ui.mctl.ai/brand/favicon.svg`          | Baked ink hex (default).                      |
 | `https://ui.mctl.ai/brand/sidebar-dark.svg`     | Manager wordmark (dark chrome).               |
 | `https://ui.mctl.ai/brand/sidebar-light.svg`    | Manager wordmark (light chrome).              |
 | `https://ui.mctl.ai/brand/favicon-docs.svg`     | Docs tab (D)                                  |
 | `https://ui.mctl.ai/brand/favicon-web.svg`      | Landing tab (W)                               |
 | `https://ui.mctl.ai/brand/favicon-academy.svg`  | Academy tab (A)                               |
+| `https://ui.mctl.ai/brand/favicon-alice.svg`    | Alice tab (sound waves)                       |
 | `https://ui.mctl.ai/brand/favicon-telegram.svg` | MCTL connector tab (M), tg.mctl.ai            |
 | `https://ui.mctl.ai/brand/favicon-portal.svg`   | Portal tab (P)                                |
 
-Favicons cannot use CSS `currentColor`; the `/brand/favicon*.svg` files bake
-terracotta (`#e25a3c` dark / `#b83d28` light). Use a **letter variant** in
-`<link rel="icon">` so browser tabs are distinguishable; use the plain hex
-or `MLogo` in-app.
+Favicons cannot use CSS `currentColor`; the public sites' `/brand/favicon*.svg`
+files bake the ink (`#f6f5f2` dark / `#191a1c` light). The portal and SeerrSense
+marks and the sidebar wordmarks keep the dashboard terracotta. Use a **letter
+variant** in `<link rel="icon">` so browser tabs are distinguishable; use the
+plain hex or `MLogo` in-app.
+
+The PNG and ICO icons and the social cards of the public sites come from the same
+marks: after `pnpm build`, `node scripts/build-brand-images.mjs <out-dir>` draws one directory per
+site. Copy the files into the site and bump the `?v=` on its links.
 
 ```html
 <link rel="icon" type="image/svg+xml" href="https://ui.mctl.ai/brand/favicon-docs.svg" />
@@ -328,7 +334,7 @@ Storybook for both themes and the complete scale.
 ## Public websites
 
 Use the **Patterns / Public Site** story as the markup reference. Import
-`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.28.0/ecosystem.css`.
+`@mctlhq/css/ecosystem.css` or pin `https://ui.mctl.ai/0.29.0/ecosystem.css`.
 For same-origin deployments, vendor that file, both fonts (`syne-*`,
 `space-grotesk-*`) and their `*-OFL.txt` together from the same version. Syne is
 the wordmark, Space Grotesk the headings, Onest the rest; the host loads Onest.
@@ -363,14 +369,17 @@ to fit, so use the wrapper for any table wider than a phone),
 The footer is one `.mx-foot`: a `nav` of the service's own links, always in the
 order GitHub, Support, Privacy, Terms, Security, then anything extra (a page the
 service lacks is skipped), and a one-sentence disclaimer in `.mx-legal`. No copyright line and no second footer row.
-The bar sticks only in viewports taller than 24rem. Fragment targets are
+The bar sticks only in viewports taller than 24rem, and in shorter ones while its
+menu or menu button is in use. Fragment targets are
 offset by `scroll-padding-top` on the root element; if the bar wraps to more
 lines than the default allows for, set `--mx-scroll-pad` on the root.
-Follow the story's focus handlers. Close the picker on focus exit. When
-the 960px media query changes, dismiss the open directory and transfer
-keyboard focus to its visible button. Handle focusout from a control hidden
-by the breakpoint even when the directory was closed. Native light dismissal
-covers Escape and pointer clicks.
+Vendor `apps-menu.js` next to the sheet, from the same version, and load it once
+per page (`<script defer>`, or import it for its side effect; it does nothing on a
+server). The menu is a native popover and opens without it. The script closes the
+menu when one of its links is followed, on Back and when Tab leaves it, and at the
+960px breakpoint it closes the menu and moves keyboard focus to the button that is
+visible there. The site adds only the markup: one `.mx-picker` in `.mx-head` and
+the buttons that open it. Native light dismissal covers Escape and pointer clicks.
 
 This public website layer is deliberately independent of the dashboard tokens.
 It follows the brand palette and type scale of mctl.ai. The publicSitePalette export in

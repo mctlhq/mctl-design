@@ -1347,3 +1347,9 @@
     max-height: calc(100dvh - 8px);
   }
 }
+/* Where the bar scrolls away, keep it on screen while the Apps menu or its
+   button is in use, so keyboard focus is never out of sight. */
+.mx-head:has(.mx-picker:popover-open, [popovertarget]:focus-visible) {
+  position: sticky;
+  top: 0;
+}

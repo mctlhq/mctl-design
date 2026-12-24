@@ -34,9 +34,9 @@ const config: StorybookConfig = {
   managerHead: (head) =>
     `${head.replace(/<link rel="icon"[^>]*>/gi, '')}
     <title>MCTL UI</title>
-    <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg?v=2">
-    <link rel="icon" type="image/x-icon" href="/brand/favicon.ico?v=2">
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=2">
+    <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg?v=3">
+    <link rel="icon" type="image/x-icon" href="/brand/favicon.ico?v=3">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=3">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="MCTL">
     <meta property="og:title" content="MCTL UI — Design System">
@@ -79,7 +79,7 @@ const config: StorybookConfig = {
       // Storybook also injects ./favicon.svg into index.html outside managerHead.
       // That URL is a 7-day Cloudflare HIT of the old cyan square — drop it.
       (function () {
-        var href = '/brand/favicon.svg?v=9dc770313d10';
+        var href = '/brand/favicon.svg?v=3';
         var apply = function () {
           document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach(function (el) {
             if (el.getAttribute('href') !== href) el.parentNode.removeChild(el);

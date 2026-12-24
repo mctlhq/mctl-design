@@ -120,8 +120,8 @@ for (const [where, list] of [
     if (!list.includes(name)) fail(`${name} is required in ${where} but missing from ${pub}`);
   }
 }
-// Everything else in the version directory: the fonts ecosystem.css loads by
-// relative URL, and their licences.
+// Everything else in the version directory: the menu script of ecosystem.css,
+// the fonts it loads by relative URL, and their licences.
 const pinnedOther = filesIn(versionDir)
   .filter((f) => !f.endsWith('.css'))
   .sort();
@@ -185,7 +185,7 @@ const lines = [
   '',
   ...(pinnedOther.length
     ? [
-        `Next to them, the fonts ecosystem.css loads by relative URL and their licences. A page that copies ecosystem.css to its own host copies these from the same version too: ${pinnedOther
+        `Next to them, the menu script for the ecosystem.css header, the fonts that sheet loads by relative URL and their licences. A page that copies ecosystem.css to its own host copies these from the same version too: ${pinnedOther
           .map((f) => url(`${version}/${f}`))
           .join(', ')}.`,
         '',
